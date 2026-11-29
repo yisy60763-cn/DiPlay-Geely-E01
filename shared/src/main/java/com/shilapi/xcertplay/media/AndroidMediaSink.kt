@@ -269,7 +269,9 @@ class AndroidMediaSink(    surface: Surface? = null,
     }
 
     override fun onMicrophoneStarted(type: Int, config: MicrophoneConfig) {
-        val uplink = microphoneUplinks.computeIfAbsent(type) { MicrophoneUplink(config) }
+        val uplink = microphoneUplinks.computeIfAbsent(type) {
+            MicrophoneUplink(config, report = onAudioDiagnostic)
+        }
         if (!uplink.start()) microphoneUplinks.remove(type, uplink)
     }
 

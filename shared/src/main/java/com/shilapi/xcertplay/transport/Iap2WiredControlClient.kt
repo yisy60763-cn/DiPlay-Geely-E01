@@ -43,18 +43,24 @@ class Iap2WiredControlClient(
         if (identified.vehicleStatusEnabled != identification.vehicleStatusEnabled) {
             onProgress("iap2 no battery reading: not declaring an electric vehicle")
         }
+        var stageStartedNs = System.nanoTime()
         Iap2IdentificationClient(session).identify(identified, requireRemaining(deadlineNanos))
         onProgress("iap2 identification accepted")
+        onProgress("iap2 identification elapsedMs=${elapsedMillis(stageStartedNs)}")
         var stage = Iap2WiredControlStage.IDENTIFIED
+        stageStartedNs = System.nanoTime()
         mfi.run(session, requireRemaining(deadlineNanos), onProgress)
         stage = Iap2WiredControlStage.AUTHENTICATED
         onProgress("iap2 authentication accepted")
+        onProgress("iap2 mfi-authentication elapsedMs=${elapsedMillis(stageStartedNs)}")
         deadlineNanos.authenticated()
 
+        stageStartedNs = System.nanoTime()
         send(powerSourceUpdate(availableCurrentMilliAmps), deadlineNanos)
         for (subscription in subscriptions()) send(subscription, deadlineNanos)
         stage = Iap2WiredControlStage.SUBSCRIBED
         onProgress("iap2 power/subscriptions sent")
+        onProgress("iap2 power-subscriptions elapsedMs=${elapsedMillis(stageStartedNs)}")
 
         var forwardedFrames = 0
         var carPlayStartSessions = 0
@@ -144,6 +150,9 @@ class Iap2WiredControlClient(
             locationProvider?.stop()
         }
     }
+
+    private fun elapsedMillis(startedNs: Long): Long =
+        (System.nanoTime() - startedNs) / NANOS_PER_MILLISECOND
 
     private fun send(frame: Iap2Frame, deadlineNanos: Iap2ControlDeadline) {
         session.send(frame, requireRemaining(deadlineNanos))

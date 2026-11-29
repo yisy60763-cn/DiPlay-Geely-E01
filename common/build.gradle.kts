@@ -57,6 +57,7 @@ android {
         multiDexEnabled = true
         buildConfigField("String", "SUPABASE_URL", supabaseField("diplay.supabase.url"))
         buildConfigField("String", "SUPABASE_KEY", supabaseField("diplay.supabase.key"))
+        buildConfigField("String", "SUPABASE_ANON_JWT", supabaseField("diplay.supabase.anonJwt"))
         buildConfigField("boolean", "EXPERIMENTAL", experimental.toString())
     }
 

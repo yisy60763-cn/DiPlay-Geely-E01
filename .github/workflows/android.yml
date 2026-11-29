@@ -36,9 +36,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Build the opt-in vehicle-test package with the public Supabase client
-      # settings. The legacy anon JWT is injected from Actions Secrets and is
-      # never committed to the repository or printed in the job log.
+      # Compile the experimental diagnostics client with public Supabase client
+      # settings. This remains a source-only APK: CI does not provision the
+      # accessory identity required for a standalone CarPlay session. The
+      # legacy anon JWT is injected from Actions Secrets and is never committed.
       - name: Prepare experimental diagnostic-upload configuration
         env:
           SUPABASE_ANON_JWT: ${{ secrets.DIPLAY_SUPABASE_ANON_JWT }}
@@ -56,23 +57,23 @@ jobs:
       - name: Build experimental debug APK with diagnostic upload
         run: ./gradlew :mobile:assembleDebug -Pexperimental=on --stacktrace
 
-      - name: Upload experimental debug APK (vehicle test package)
+      - name: Upload source debug APK (diagnostics config only; no CarPlay identity)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: diplay-e01-experimental-wired-apk
+          name: diplay-e01-source-debug-diagnostics-no-mfi-not-for-vehicle
           path: mobile/build/outputs/apk/debug/mobile-debug.apk
           if-no-files-found: error
           retention-days: 7
 
-      - name: Build source-only debug APK (prioritize delivery)
+      - name: Build source-only debug APK (compile check only; no runtime identity)
         run: ./gradlew :mobile:assembleDebug --stacktrace
 
       - name: Upload source-only debug APK (compile check only; not for vehicle installation)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: source-only-debug-apk-not-for-install
+          name: source-only-debug-apk-no-mfi-not-for-install
           path: mobile/build/outputs/apk/debug/mobile-debug.apk
           if-no-files-found: error
           retention-days: 7

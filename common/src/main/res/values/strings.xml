@@ -383,8 +383,8 @@
     <string name="report_uploaded_detail">The report was sent to both destinations.</string>
     <string name="report_upload_succeeded">Succeeded</string>
     <string name="report_upload_failed">Failed</string>
-    <string name="report_upload_channels_detail">GitHub: %1$s\\nEmail: %2$s\\nReport size: %3$d bytes.</string>
-    <string name="report_upload_local_copy">A local copy was kept at:\\n%1$s</string>
+    <string name="report_upload_channels_detail">GitHub: %1$s\nEmail: %2$s\nReport size: %3$d bytes.</string>
+    <string name="report_upload_local_copy">A local copy was kept at:\n%1$s</string>
     <string name="saving_report">Saving report…</string>
     <string name="uploading_report">Uploading…</string>
     <string name="security">Security</string>

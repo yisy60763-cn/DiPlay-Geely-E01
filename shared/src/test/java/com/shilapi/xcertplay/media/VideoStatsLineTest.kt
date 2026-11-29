@@ -42,6 +42,18 @@ class VideoStatsLineTest {
         assertTrue(line.contains("input avg=-1ms"))   // 没有输入样本时是 -1，不是 0
     }
 
+    @Test fun recoveryOnlyWindowStillProducesDiagnostics() {
+        var now = 1_000_000_000L
+        val stats = VideoStats(nanoTime = { now })
+        stats.onRecovery()
+        now += 5_000_000_000L
+        val line = stats.logIfDue()
+        assertNotNull("恢复事件即使没有收帧也必须写入诊断", line)
+        assertTrue(line!!.contains("recoveries=1"))
+        now += 5_000_000_000L
+        assertEquals(null, stats.logIfDue())
+    }
+
     @Test fun theSecondStreamNeverEatsTheTouchSamples() {
         var now = 1_000_000_000L
         val cluster = VideoStats(label = " stream=111", nanoTime = { now })

@@ -54,6 +54,11 @@ jobs:
           } > local.properties
           chmod 600 local.properties
 
+      # Run regression tests and Android lint before producing either debug artifact.
+      # These checks do not provision or package CarPlay accessory identity.
+      - name: Run unit tests and Android lint
+        run: ./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:lintDebug --stacktrace
+
       - name: Build experimental debug APK with diagnostic upload
         run: ./gradlew :mobile:assembleDebug -Pexperimental=on --stacktrace
 

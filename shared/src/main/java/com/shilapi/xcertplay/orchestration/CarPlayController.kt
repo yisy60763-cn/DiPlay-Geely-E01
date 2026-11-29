@@ -2384,6 +2384,7 @@ class CarPlayController(
             wiredBringUpGeneration.incrementAndGet()
         }
         debugLog("wired opening iPhone USB data paths")
+        val dataPathStartedAt = SystemClock.elapsedRealtime()
         onStatus(CarPlayStatus.SelectingConfiguration)
         onStatus(CarPlayStatus.OpeningDataPaths)
         iphoneHost.openIap2UsbSessionAsync(device, executor) { result ->
@@ -2397,13 +2398,22 @@ class CarPlayController(
             }
             when (result) {
                 is IphoneUsbHost.Iap2SessionResult.Connected -> {
+                    debugLog(
+                        "wired timing stage=usb-iap2-session-opened " +
+                            "elapsed=${SystemClock.elapsedRealtime() - dataPathStartedAt}ms",
+                    )
                     if (!current()) {
                         closeBestEffort("stale USBMUX session") { result.session.close() }
                         return@openIap2UsbSessionAsync
                     }
                     var ncm: NcmUsbBridge? = null
                     try {
+                        val ncmStartedAt = SystemClock.elapsedRealtime()
                         val openedNcm = openNcm(device)
+                        debugLog(
+                            "wired timing stage=ncm-usb-opened " +
+                                "elapsed=${SystemClock.elapsedRealtime() - ncmStartedAt}ms",
+                        )
                         ncm = openedNcm
                         if (!current()) {
                             closeBestEffort("stale NCM bridge") { openedNcm.close() }

@@ -1230,7 +1230,7 @@ class DiPlayActivity : ComponentActivity() {
         hopMaintenanceCards(columns)
         columns.card(R.string.experimental_report_upload, R.drawable.ic_dp_diagnostics) { card ->
             card.addView(label(getString(R.string.experimental_report_upload_hint), 16, MUTED))
-            if (SupabaseLogUpload.enabled(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)) {
+            if (SupabaseLogUpload.enabled(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, BuildConfig.SUPABASE_ANON_JWT)) {
                 uploadButton = button(
                     if (uploadInProgress) getString(R.string.uploading_report) else getString(R.string.generate_and_upload_report),
                     false,

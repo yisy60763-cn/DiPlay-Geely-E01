@@ -3886,9 +3886,9 @@ class DiPlayActivity : ComponentActivity() {
                     val emailStatus = if (upload.emailSent) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed)
                     val details = buildString {
                         append(getString(R.string.report_upload_channels_detail, githubStatus, emailStatus, bytes))
-                        if (upload.githubUrl != null) append("\\n\\n").append(upload.githubUrl)
-                        if (upload.failures.isNotEmpty()) append("\\n\\n").append(upload.failures.joinToString("\\n"))
-                        if (!upload.complete) append("\\n\\n").append(getString(R.string.report_upload_local_copy, localPath))
+                        if (upload.githubUrl != null) append("\n\n").append(upload.githubUrl)
+                        if (upload.failures.isNotEmpty()) append("\n\n").append(upload.failures.joinToString("\n"))
+                        if (!upload.complete) append("\n\n").append(getString(R.string.report_upload_local_copy, localPath))
                     }
                     AlertDialog.Builder(this)
                         .setTitle(if (upload.complete) getString(R.string.report_uploaded) else getString(R.string.could_not_upload_the_report))
@@ -3900,7 +3900,7 @@ class DiPlayActivity : ComponentActivity() {
                         .setTitle(getString(R.string.could_not_upload_the_report))
                         .setMessage(
                             result.exceptionOrNull()?.message?.take(500).orEmpty() +
-                                "\\n\\n" + getString(R.string.report_upload_local_copy, localCopyPath.ifBlank { appContext.filesDir.absolutePath })
+                                "\n\n" + getString(R.string.report_upload_local_copy, localCopyPath.ifBlank { appContext.filesDir.absolutePath })
                         )
                         .setPositiveButton(getString(R.string.close), null)
                         .show()

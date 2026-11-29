@@ -43,23 +43,43 @@ object MediaCodecSupport {
 
         var cursor = HEVC_ARRAY_COUNT_OFFSET
         val arrayCount = codecData[cursor++].toInt() and 0xff
+        if (arrayCount == 0) return ByteArray(0)
+
         val output = ByteArrayOutputStream()
+        var hasVps = false
+        var hasSps = false
+        var hasPps = false
         repeat(arrayCount) {
             if (cursor >= codecData.size) return ByteArray(0)
-            cursor += 1 // array_completeness, reserved, and nal_unit_type
-            if (cursor + 2 > codecData.size) return ByteArray(0)
+            val arrayHeader = codecData[cursor++].toInt() and 0xff
+            val arrayType = arrayHeader and 0x3f
+            if (cursor > codecData.size - 2) return ByteArray(0)
             val nalUnitCount = readU16Be(codecData, cursor)
             cursor += 2
+            if (nalUnitCount == 0) return ByteArray(0)
+
             repeat(nalUnitCount) {
-                if (cursor + 2 > codecData.size) return ByteArray(0)
+                if (cursor > codecData.size - 2) return ByteArray(0)
                 val nalUnitLength = readU16Be(codecData, cursor)
                 cursor += 2
-                if (cursor + nalUnitLength > codecData.size) return ByteArray(0)
+                // A HEVC NAL header is two bytes; zero-length or header-only
+                // parameter sets are not usable decoder configuration.
+                if (nalUnitLength < 2 || nalUnitLength > codecData.size - cursor) {
+                    return ByteArray(0)
+                }
+                val nalType = (codecData[cursor].toInt() ushr 1) and 0x3f
+                if (nalType != arrayType) return ByteArray(0)
+                when (nalType) {
+                    32 -> hasVps = true
+                    33 -> hasSps = true
+                    34 -> hasPps = true
+                }
                 output.write(START_CODE)
                 output.write(codecData, cursor, nalUnitLength)
                 cursor += nalUnitLength
             }
         }
+        if (cursor != codecData.size || !hasVps || !hasSps || !hasPps) return ByteArray(0)
         return output.toByteArray()
     }
 

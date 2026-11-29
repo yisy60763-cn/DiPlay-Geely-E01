@@ -3861,42 +3861,45 @@ class DiPlayActivity : ComponentActivity() {
         val appContext = applicationContext
         val fileName = reportFileName()
         val url = BuildConfig.SUPABASE_URL
-        val key = BuildConfig.SUPABASE_KEY
+        val publishableKey = BuildConfig.SUPABASE_KEY
+        val anonJwt = BuildConfig.SUPABASE_ANON_JWT
         Thread({
             val result = runCatching {
                 val report = buildCompleteReport(appContext)
-                val parts = SupabaseLogUpload.parts(report)
-                parts.forEachIndexed { index, body ->
-                    SupabaseLogUpload.post(
-                        url,
-                        key,
-                        SupabaseLogUpload.partName(fileName, index, parts.size),
-                        body,
-                    )
-                }
-                parts.size to report.toByteArray(Charsets.UTF_8).size
+                val localDir = java.io.File(appContext.filesDir, "diagnostic-reports")
+                check(localDir.exists() || localDir.mkdirs()) { "Could not create the local diagnostics folder." }
+                val localCopy = java.io.File(localDir, fileName)
+                localCopy.writeText(report, Charsets.UTF_8)
+                val upload = SupabaseLogUpload.post(url, publishableKey, anonJwt, fileName, report)
+                if (upload.complete) localCopy.delete()
+                Triple(upload, report.toByteArray(Charsets.UTF_8).size, localCopy.absolutePath)
             }
             runOnUiThread {
                 uploadInProgress = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 uploadButton?.apply { isEnabled = true; text = getString(R.string.generate_and_upload_report) }
                 if (result.isSuccess) {
-                    val (count, bytes) = result.getOrThrow()
-                    val destination = if (count == 1) {
-                        fileName
-                    } else {
-                        SupabaseLogUpload.partName(fileName, 0, count) + " … " +
-                            SupabaseLogUpload.partName(fileName, count - 1, count)
+                    val (upload, bytes, localPath) = result.getOrThrow()
+                    val githubStatus = if (upload.githubUploaded) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed)
+                    val emailStatus = if (upload.emailSent) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed)
+                    val details = buildString {
+                        append(getString(R.string.report_upload_channels_detail, githubStatus, emailStatus, bytes))
+                        if (upload.githubUrl != null) append("\\n\\n").append(upload.githubUrl)
+                        if (upload.failures.isNotEmpty()) append("\\n\\n").append(upload.failures.joinToString("\\n"))
+                        if (!upload.complete) append("\\n\\n").append(getString(R.string.report_upload_local_copy, localPath))
                     }
                     AlertDialog.Builder(this)
-                        .setTitle(getString(R.string.report_uploaded))
-                        .setMessage(getString(R.string.report_uploaded_detail, destination, bytes))
+                        .setTitle(if (upload.complete) getString(R.string.report_uploaded) else getString(R.string.could_not_upload_the_report))
+                        .setMessage(details)
                         .setPositiveButton(getString(R.string.done), null)
                         .show()
                 } else {
                     AlertDialog.Builder(this)
                         .setTitle(getString(R.string.could_not_upload_the_report))
-                        .setMessage(result.exceptionOrNull()?.message?.take(400).orEmpty())
+                        .setMessage(
+                            result.exceptionOrNull()?.message?.take(500).orEmpty() +
+                                "\\n\\n" + getString(R.string.report_upload_local_copy, result.getOrNull()?.third.orEmpty())
+                        )
                         .setPositiveButton(getString(R.string.close), null)
                         .show()
                 }

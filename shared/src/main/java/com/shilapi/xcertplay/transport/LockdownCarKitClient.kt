@@ -1,5 +1,6 @@
 package com.shilapi.xcertplay.transport
 
+import com.shilapi.xcertplay.DiagLog
 import java.io.Closeable
 import java.security.GeneralSecurityException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,11 +27,14 @@ class LockdownCarKitClient(
         require(label.isNotBlank()) { "label must not be blank" }
         require(serviceName.isNotBlank()) { "serviceName must not be blank" }
 
+        val connectStartedNs = System.nanoTime()
         val lockdownConnection = host.connect(
             destinationPort = Iap2UsbMuxHost.LOCKDOWN_PORT,
             timeoutMillis = STEP_TIMEOUT_MILLIS,
         )
+        logStage("lockdown-connect", connectStartedNs)
         val sessionTls = LockdownPlistChannel(lockdownConnection).use { plaintext ->
+            val startSessionStartedNs = System.nanoTime()
             val response = plaintext.request(
                 LockdownPlistValue.Dictionary(
                     linkedMapOf(
@@ -43,21 +47,24 @@ class LockdownCarKitClient(
                 STEP_TIMEOUT_MILLIS,
             )
             rejectError(response, "StartSession")
+            logStage("lockdown-start-session", startSessionStartedNs)
             val enableSessionSsl = (response.entries["EnableSessionSSL"] as? LockdownPlistValue.Boolean)?.value
                 ?: throw IphoneUsbException.Protocol("StartSession response omitted boolean EnableSessionSSL")
             if (!enableSessionSsl) {
                 throw IphoneUsbException.Protocol("StartSession did not enable TLS")
             }
+            val tlsStartedNs = System.nanoTime()
             TlsDuplexChannel.open(
                 underlying = plaintext.detach(),
                 pairRecord = pairRecord,
                 handshakeTimeoutMillis = STEP_TIMEOUT_MILLIS,
-            )
+            ).also { logStage("lockdown-session-tls", tlsStartedNs) }
         }
 
         val secureLockdown = LockdownPlistChannel(sessionTls)
         var serviceStream: BlockingDuplexByteStream? = null
         try {
+            val startServiceStartedNs = System.nanoTime()
             val response = secureLockdown.request(
                 LockdownPlistValue.Dictionary(
                     linkedMapOf(
@@ -68,6 +75,7 @@ class LockdownCarKitClient(
                 STEP_TIMEOUT_MILLIS,
             )
             rejectError(response, "StartService")
+            logStage("lockdown-start-service", startServiceStartedNs)
             val port = (response.entries["Port"] as? LockdownPlistValue.Integer)?.value
                 ?: throw IphoneUsbException.Protocol("StartService response omitted integer Port")
             if (port !in 1..0xffff) {
@@ -76,16 +84,19 @@ class LockdownCarKitClient(
             val enableServiceSsl = (response.entries["EnableServiceSSL"] as? LockdownPlistValue.Boolean)?.value
                 ?: false
 
+            val serviceConnectStartedNs = System.nanoTime()
             val serviceConnection = host.connect(
                 destinationPort = port.toInt(),
                 timeoutMillis = STEP_TIMEOUT_MILLIS,
             )
+            logStage("carkit-service-connect", serviceConnectStartedNs)
             val readyStream = if (enableServiceSsl) {
+                val serviceTlsStartedNs = System.nanoTime()
                 TlsDuplexChannel.open(
                     underlying = serviceConnection,
                     pairRecord = pairRecord,
                     handshakeTimeoutMillis = STEP_TIMEOUT_MILLIS,
-                )
+                ).also { logStage("carkit-service-tls", serviceTlsStartedNs) }
             } else {
                 serviceConnection
             }
@@ -126,6 +137,11 @@ class LockdownCarKitClient(
         }
     }
 
+    private fun logStage(stage: String, startedNs: Long) {
+        val elapsedMs = (System.nanoTime() - startedNs) / NANOS_PER_MILLISECOND
+        DiagLog.i(TAG, "$stage elapsedMs=$elapsedMs")
+    }
+
     private fun rejectError(response: LockdownPlistValue.Dictionary, request: String) {
         val code = when (val error = response.entries["Error"] ?: return) {
             is LockdownPlistValue.Text -> error.value
@@ -137,6 +153,8 @@ class LockdownCarKitClient(
     }
 
     private companion object {
+        const val TAG = "xcertplay-usb"
+        const val NANOS_PER_MILLISECOND = 1_000_000L
         const val STEP_TIMEOUT_MILLIS = 5_000L
         const val CARKIT_SERVICE = "com.apple.carkit.service"
     }

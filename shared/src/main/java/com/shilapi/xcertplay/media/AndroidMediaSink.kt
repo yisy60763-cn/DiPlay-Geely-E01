@@ -243,7 +243,7 @@ class AndroidMediaSink(    surface: Surface? = null,
         compositeGain.onStreamStarted(type, isNav, isTelephony)
         publishMediaGain(format.audioType)
         renderer.start()
-        if (format.audioType == "media") updateMediaAudio(type, true)
+        if (format.audioType.equals("media", ignoreCase = true)) updateMediaAudio(type, true)
     }
 
     override fun onAudioRtp(type: Int, format: AudioFormat, rtp: ByteArray, sample: Int) {
@@ -330,7 +330,7 @@ class AndroidMediaSink(    surface: Surface? = null,
     /** Pushes the current music gain to media tracks and logs when that gain changes. */
     private fun publishMediaGain(audioType: String) {
         val state = compositeGain.state()
-        audioRenderers.values.filter { it.format.audioType == "media" }.forEach {
+        audioRenderers.values.filter { it.format.audioType.equals("media", ignoreCase = true) }.forEach {
             it.applyMediaGain(state.effective)
         }
         if (state.effective == loggedMediaGain) return
@@ -787,7 +787,7 @@ private class AudioRenderer(
     private var prebufferBytes = 0
     private var startThresholdBytes = 0
     private var fadeApplied = false
-    private val isWirelessMedia = isWireless && format.audioType == "media"
+    private val isWirelessMedia = isWireless && format.audioType.equals("media", ignoreCase = true)
     private val jitterBuffer = WirelessHoldJitterBuffer(isWireless, format.audioType, format.sampleRate)
     private var gateOpened = false
     private var snapshotLastRx = 0L
@@ -829,7 +829,7 @@ private class AudioRenderer(
 
     /** Music tracks only. The gain is kept if the [AudioTrack] does not exist yet. */
     fun applyMediaGain(gain: Float) {
-        if (format.audioType != "media") return
+        if (!format.audioType.equals("media", ignoreCase = true)) return
         synchronized(gainLock) {
             mediaGain = gain
             track?.let { setTrackGain(it, gain) }
@@ -974,7 +974,10 @@ private class AudioRenderer(
         else AndroidAudioFormat.CHANNEL_OUT_MONO
         val minBuffer = AudioTrack.getMinBufferSize(format.sampleRate, channelMask, encoding)
         if (minBuffer <= 0) {
-            DiagLog.e(TAG, "AudioTrack buffer size unavailable rate=${format.sampleRate} channels=${format.channels}")
+            val message = "AudioTrack minimum buffer unavailable result=$minBuffer " +
+                "audioType=${format.audioType} rate=${format.sampleRate} channels=${format.channels}"
+            DiagLog.e(TAG, message)
+            report("Audio: $message")
             return
         }
         val plan = MediaAudioBuffer.plan(

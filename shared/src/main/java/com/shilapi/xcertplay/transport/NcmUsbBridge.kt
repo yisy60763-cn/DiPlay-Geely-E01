@@ -399,9 +399,12 @@ class NcmUsbBridge internal constructor(
             liveness: WiredLivenessStats = WiredLivenessStats(),
             faultRecorder: FirstFaultRecorder? = null,
         ): NcmUsbBridge {
+            val openStartedNs = System.nanoTime()
             val claimed = ArrayList<UsbInterface>(2)
             try {
+                val descriptorStartedNs = System.nanoTime()
                 val descriptorHostMac = readNcmHostMac(connection, function.control.id)
+                logOpenStage("ncm-read-host-mac", descriptorStartedNs)
                 DiagLog.i(
                     IphoneCarPlayConfiguration.TAG,
                     "ncm descriptor hostMac=${descriptorHostMac?.macString() ?: "unavailable"}",
@@ -410,7 +413,9 @@ class NcmUsbBridge internal constructor(
                 // same interface id, so it must be claimed once and switched with setInterface.
                 val sameInterface = function.control.id == function.data.id
                 val first = if (sameInterface) function.data else function.control
+                val firstClaimStartedNs = System.nanoTime()
                 val firstClaimed = connection.claimInterface(first, true)
+                logOpenStage("ncm-claim-primary-interface", firstClaimStartedNs)
                 DiagLog.i(
                     IphoneCarPlayConfiguration.TAG,
                     "claim iface=${first.id}/${IphoneCarPlayConfiguration.alternateSetting(first)} class=${first.interfaceClass}" +
@@ -423,7 +428,9 @@ class NcmUsbBridge internal constructor(
                 }
                 claimed.add(first)
                 if (!sameInterface) {
+                    val dataClaimStartedNs = System.nanoTime()
                     val dataClaimed = connection.claimInterface(function.data, true)
+                    logOpenStage("ncm-claim-data-interface", dataClaimStartedNs)
                     DiagLog.i(
                         IphoneCarPlayConfiguration.TAG,
                         "claim iface=${function.data.id}/${IphoneCarPlayConfiguration.alternateSetting(function.data)}" +
@@ -436,7 +443,9 @@ class NcmUsbBridge internal constructor(
                     }
                     claimed.add(function.data)
                 }
+                val alternateStartedNs = System.nanoTime()
                 val altSelected = selectUsbInterface(connection, function.data)
+                logOpenStage("ncm-select-data-alternate", alternateStartedNs)
                 DiagLog.i(
                     IphoneCarPlayConfiguration.TAG,
                     "setInterface iface=${function.data.id}/${IphoneCarPlayConfiguration.alternateSetting(function.data)} ok=$altSelected",
@@ -450,7 +459,7 @@ class NcmUsbBridge internal constructor(
                     IphoneCarPlayConfiguration.TAG,
                     "ncm status endpoint=${function.statusIn?.address?.let { "0x${it.toString(16)}" } ?: "none"}",
                 )
-                return NcmUsbBridge(
+                val bridge = NcmUsbBridge(
                     connection,
                     function.bulkOut,
                     function.bulkIn,
@@ -462,7 +471,10 @@ class NcmUsbBridge internal constructor(
                     liveness = liveness,
                     faultRecorder = faultRecorder,
                 )
+                logOpenStage("ncm-open-total", openStartedNs)
+                return bridge
             } catch (error: Throwable) {
+                logOpenStage("ncm-open-failed-total", openStartedNs)
                 for (usbInterface in claimed.asReversed()) {
                     try {
                         connection.releaseInterface(usbInterface)
@@ -545,5 +557,10 @@ class NcmUsbBridge internal constructor(
         private const val CDC_ETHERNET_SUBTYPE = 0x0f
         private const val USB_ENGLISH_US = 0x0409
         private const val USB_CONTROL_TIMEOUT_MILLIS = 1_000
+
+        private fun logOpenStage(stage: String, startedNs: Long) {
+            val elapsedMs = (System.nanoTime() - startedNs) / NANOS_PER_MILLISECOND
+            DiagLog.i(IphoneCarPlayConfiguration.TAG, "$stage elapsedMs=$elapsedMs")
+        }
     }
 }

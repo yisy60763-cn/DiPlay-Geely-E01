@@ -3337,11 +3337,11 @@ class CarPlayController(
         private const val VPN_CONNECT_TIMEOUT_MILLIS = 10_000L
         private const val CONTROL_LOOP_TIMEOUT_MILLIS = 5 * 60_000L
         private const val LOCATION_CONTROL_LOOP_TIMEOUT_MILLIS = 24 * 60 * 60 * 1_000L
-        private const val PERMISSION_POLL_INTERVAL_MILLIS = 500L
+        private const val PERMISSION_POLL_INTERVAL_MILLIS = 300L
         private const val PERMISSION_POLL_TIMEOUT_MILLIS = 120_000L
         // USB attach broadcasts remain the fast path; this is only the fallback for missed events.
-        // A 750 ms interval cuts the worst-case discovery delay without hammering the USB binder.
-        private const val DEVICE_AVAILABILITY_POLL_INTERVAL_MILLIS = 750L
+        // Attach broadcasts remain the fast path; 500 ms polling only recovers missed USB events.
+        private const val DEVICE_AVAILABILITY_POLL_INTERVAL_MILLIS = 500L
         private const val WIRELESS_HANDOFF_TIMEOUT_MILLIS = 45_000L
         private const val WIRELESS_RFCOMM_RETRY_BUDGET_MILLIS = 8_000L
         private const val WIRELESS_RFCOMM_RETRY_DELAY_MILLIS = 500L

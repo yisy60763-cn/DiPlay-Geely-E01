@@ -2468,15 +2468,23 @@ class CarPlayController(
             return
         }
         var ncmOwnedLocally = true
+        var connectionStageStartedAt = SystemClock.elapsedRealtime()
+        fun logConnectionStage(stage: String) {
+            val now = SystemClock.elapsedRealtime()
+            debugLog("wired timing stage=$stage elapsed=${now - connectionStageStartedAt}ms")
+            connectionStageStartedAt = now
+        }
         try {
             if (closed) return
             val mux = Iap2UsbMuxHost.open(usbSession)
+            logConnectionStage("usbmux-ready")
             this.mux = mux
             debugLog("wired USBMUX host opened")
             onStatus(CarPlayStatus.Pairing)
             val pairingClient = LockdownPairingClient(mux)
             val savedPairRecord = loadPairRecord()
             var pairRecord = savedPairRecord ?: pairNewRecord(pairingClient)
+            logConnectionStage(if (savedPairRecord != null) "lockdown-pair-record-loaded" else "lockdown-pair-record-created")
             debugLog(
                 if (savedPairRecord != null) {
                     "wired using saved Lockdown pair record"
@@ -2506,6 +2514,7 @@ class CarPlayController(
                 pairRecord = pairNewRecord(pairingClient)
                 carKitClient.open(pairRecord, config.label)
             }
+            logConnectionStage("carkit-service-opened")
             debugLog("wired com.apple.carkit.service stream opened")
             // One write per iAP2 send. Per-packet traces and the 256-byte certificate
             // diagnosis writes used to run here on every playback frame.
@@ -2517,6 +2526,7 @@ class CarPlayController(
                 onArtwork = ::onArtworkTransfer,
             )
             this.csm = csm
+            logConnectionStage("iap2-csm-opened")
             debugLog("wired iAP2 CSM channel opened")
 
             val ncmHostMac = ncm.hostMac ?: config.hostMac
@@ -2525,6 +2535,7 @@ class CarPlayController(
                 throw IphoneUsbException.DeviceUnavailable("Could not attach the NCM/VPN AirPlay transport")
             }
             ncmOwnedLocally = false
+            logConnectionStage("ncm-vpn-attached")
             debugLog("wired NCM/VPN AirPlay transport attached")
             if (closed) {
                 vpnService?.detach()
@@ -2552,6 +2563,7 @@ class CarPlayController(
             // The phone asks its user before it accepts NCM traffic, so from here a failed bulk OUT
             // write is that question rather than a fault.
             ncm.awaitCarPlayAuthorization()
+            logConnectionStage("carplay-authorized")
             // From here the phone is drawing current, which is what makes a supply dip something the
             // cycles can be evidence of rather than a guess.
             WiredLinkCycles.shared.noteSessionRan()

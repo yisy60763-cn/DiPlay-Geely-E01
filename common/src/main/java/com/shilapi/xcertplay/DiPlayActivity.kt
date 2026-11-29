@@ -3511,7 +3511,6 @@ class DiPlayActivity : ComponentActivity() {
         usbSaveTimeout = timeout
         handler.postDelayed(timeout, usbSaveTimeoutMillis)
         Thread({
-            var localCopyPath = ""
             val result = runCatching {
                 val report = PerfTrace.span("export/report") { buildCompleteReport(appContext) }
                 val outcome = PerfTrace.span("export/usb-write") {
@@ -3865,6 +3864,7 @@ class DiPlayActivity : ComponentActivity() {
         val publishableKey = BuildConfig.SUPABASE_KEY
         val anonJwt = BuildConfig.SUPABASE_ANON_JWT
         Thread({
+            var localCopyPath = ""
             val result = runCatching {
                 val report = buildCompleteReport(appContext)
                 val localDir = java.io.File(appContext.filesDir, "diagnostic-reports")

@@ -3511,6 +3511,7 @@ class DiPlayActivity : ComponentActivity() {
         usbSaveTimeout = timeout
         handler.postDelayed(timeout, usbSaveTimeoutMillis)
         Thread({
+            var localCopyPath = ""
             val result = runCatching {
                 val report = PerfTrace.span("export/report") { buildCompleteReport(appContext) }
                 val outcome = PerfTrace.span("export/usb-write") {
@@ -3870,6 +3871,7 @@ class DiPlayActivity : ComponentActivity() {
                 check(localDir.exists() || localDir.mkdirs()) { "Could not create the local diagnostics folder." }
                 val localCopy = java.io.File(localDir, fileName)
                 localCopy.writeText(report, Charsets.UTF_8)
+                localCopyPath = localCopy.absolutePath
                 val upload = SupabaseLogUpload.post(url, publishableKey, anonJwt, fileName, report)
                 if (upload.complete) localCopy.delete()
                 Triple(upload, report.toByteArray(Charsets.UTF_8).size, localCopy.absolutePath)
@@ -3898,7 +3900,7 @@ class DiPlayActivity : ComponentActivity() {
                         .setTitle(getString(R.string.could_not_upload_the_report))
                         .setMessage(
                             result.exceptionOrNull()?.message?.take(500).orEmpty() +
-                                "\\n\\n" + getString(R.string.report_upload_local_copy, result.getOrNull()?.third.orEmpty())
+                                "\\n\\n" + getString(R.string.report_upload_local_copy, localCopyPath.ifBlank { appContext.filesDir.absolutePath })
                         )
                         .setPositiveButton(getString(R.string.close), null)
                         .show()

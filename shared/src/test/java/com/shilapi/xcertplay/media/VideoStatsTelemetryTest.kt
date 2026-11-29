@@ -31,6 +31,18 @@ class VideoStatsTelemetryTest {
     }
 
     @Test
+    fun telemetryRecoveryCountIsCumulativeAcrossDiagnosticWindows() {
+        var now = 1_000_000_000L
+        val stats = VideoStats(nanoTime = { now })
+        stats.onRecovery()
+        assertEquals(1, stats.readCurrentTelemetry().recoveries)
+        now += 5_000_000_000L
+        stats.logIfDue()
+        stats.onRecovery()
+        assertEquals(2, stats.readCurrentTelemetry().recoveries)
+    }
+
+    @Test
     fun telemetryCalculatesFpsFromDeltas() {
         var now = 1_000_000_000L
         val stats = VideoStats(nanoTime = { now })

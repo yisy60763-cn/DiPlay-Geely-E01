@@ -47,9 +47,9 @@ jobs:
           test -n "$SUPABASE_ANON_JWT" || { echo "Missing Actions secret DIPLAY_SUPABASE_ANON_JWT"; exit 1; }
           test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "Missing Actions secret DIPLAY_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
           {
-            printf '%s\\n' 'diplay.supabase.url=https://qcurqseyionspzhtdgun.supabase.co'
-            printf 'diplay.supabase.key=%s\\n' "$SUPABASE_PUBLISHABLE_KEY"
-            printf 'diplay.supabase.anonJwt=%s\\n' "$SUPABASE_ANON_JWT"
+            printf '%s\n' 'diplay.supabase.url=https://qcurqseyionspzhtdgun.supabase.co'
+            printf 'diplay.supabase.key=%s\n' "$SUPABASE_PUBLISHABLE_KEY"
+            printf 'diplay.supabase.anonJwt=%s\n' "$SUPABASE_ANON_JWT"
           } > local.properties
           chmod 600 local.properties
 

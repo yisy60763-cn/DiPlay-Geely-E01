@@ -3757,7 +3757,7 @@ class DiPlayActivity : ComponentActivity() {
         appendLine("DiPlay ${version()} · private beta diagnostic report")
         appendLine("Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}")
         appendLine("Head unit: ${Build.MANUFACTURER} ${Build.MODEL}")
-        appendLine("Connection: ${if (AirPlayPersistence.loadWirelessEnabled(appContext)) "wireless" else "USB"}")
+        appendLine("Connection: ${if (wiredOnlyProfile) "USB (wired-only build)" else if (AirPlayPersistence.loadWirelessEnabled(appContext)) "wireless" else "USB"}")
         appendLine("Authentication: local experimental beta identity; no remote fallback")
         appendLine("CarPlay setup: ${setupErrorDetail?.let { "authentication unavailable — $it" } ?: "ready"}")
         appendLine("Saved video preference (may differ from active session): ${if (AirPlayPersistence.loadHevcEnabled(appContext)) "HEVC" else "H.264"}; ${AirPlayPersistence.loadFps(appContext)} fps")

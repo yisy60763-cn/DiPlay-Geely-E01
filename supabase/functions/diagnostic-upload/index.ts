@@ -33,9 +33,13 @@ function safeFileName(value: unknown): string {
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "POST required" }, 405);
 
-  // Supabase gateway JWT verification should remain enabled for this function.
-  // This check also rejects accidental direct invocations missing the gateway key.
+  // Supabase gateway JWT verification must remain enabled. The gateway validates the
+  // Authorization bearer JWT before this handler runs; these checks make the expected
+  // client headers explicit but are not a substitute for gateway verification.
   if (!request.headers.get("apikey")) return json({ error: "Missing Supabase API key" }, 401);
+  if (!request.headers.get("authorization")?.startsWith("Bearer ")) {
+    return json({ error: "Missing bearer JWT" }, 401);
+  }
 
   let payload: { report?: unknown; fileName?: unknown };
   try {

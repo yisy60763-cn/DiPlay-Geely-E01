@@ -9,7 +9,7 @@
     <string name="experimental_features">Experimental features</string>
     <string name="experimental_features_hint">Only in the local build. These are still being tried on the car.</string>
     <string name="experimental_report_upload">Report upload</string>
-    <string name="experimental_report_upload_hint">Sends the diagnostic report to the project’s own log bucket, so a run on the car can be read afterwards. Nothing is sent until the button is pressed.</string>
+    <string name="experimental_report_upload_hint">Sends the diagnostic report to the private diagnostics repository and configured email. Nothing is sent until the button is pressed.</string>
     <string name="vehicle_governance_title">Vehicle governance</string>
     <string name="vehicle_governance_hint">Background service governance and diagnostic logs for Geely E01.</string>
     <string name="voice_governance_non_vehicle_hint">(Non-vehicle environment · settings take effect on car)</string>
@@ -380,7 +380,11 @@
     <string name="save_your_hotspot_details_in_connection_setup_first">Save your hotspot details in Connection setup first</string>
     <string name="saved_for_your_next_connection">Saved for your next connection</string>
     <string name="report_uploaded">Report uploaded</string>
-    <string name="report_uploaded_detail">Saved in logs/%1$s, %2$d bytes.</string>
+    <string name="report_uploaded_detail">The report was sent to both destinations.</string>
+    <string name="report_upload_succeeded">Succeeded</string>
+    <string name="report_upload_failed">Failed</string>
+    <string name="report_upload_channels_detail">GitHub: %1$s\\nEmail: %2$s\\nReport size: %3$d bytes.</string>
+    <string name="report_upload_local_copy">A local copy was kept at:\\n%1$s</string>
     <string name="saving_report">Saving report…</string>
     <string name="uploading_report">Uploading…</string>
     <string name="security">Security</string>

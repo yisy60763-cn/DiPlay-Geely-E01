@@ -3369,35 +3369,46 @@ class DiPlayActivity : ComponentActivity() {
         // connection that had ended was up; the gaps kept saying a hotspot that had since been
         // turned off was still in the way, until some other tap rebuilt the page.
         hero?.let { card ->
-            val readiness = currentWirelessReadiness()
-            val blocked = wirelessBlocked && readiness.blocking.isNotEmpty()
-            // A notice is what is left once nothing blocks. While something does, the card stays
-            // quiet until the driver tries — the refusal is what raises it, and that has not
-            // changed — and when it is raised the whole list goes up with it.
-            val shown = if (blocked || readiness.blocking.isEmpty()) readiness.gaps else emptyList()
-            val hotspotNote = if (deviceSupportsWireless() && carHotspotOff()) {
-                getString(R.string.msg_car_hotspot_off, hotspotSsid())
+            if (wiredOnlyProfile) {
+                // The E01 wired profile has no wireless readiness state. Do not probe Wi-Fi,
+                // hotspot or Bluetooth-hop readiness on every cockpit tick.
+                card.updateState(
+                    sessionPhase(CarPlayBackgroundSession.hasSession(), CarPlayBackgroundSession.active),
+                    DiPlayPreferences.phoneName(this),
+                    emptyList(),
+                    false,
+                    hotspotOffNote = null,
+                )
             } else {
-                null
+                val readiness = currentWirelessReadiness()
+                val blocked = wirelessBlocked && readiness.blocking.isNotEmpty()
+                val shown = if (blocked || readiness.blocking.isEmpty()) readiness.gaps else emptyList()
+                val hotspotNote = if (deviceSupportsWireless() && carHotspotOff()) {
+                    getString(R.string.msg_car_hotspot_off, hotspotSsid())
+                } else {
+                    null
+                }
+                card.updateState(
+                    sessionPhase(CarPlayBackgroundSession.hasSession(), CarPlayBackgroundSession.active),
+                    DiPlayPreferences.phoneName(this),
+                    shown.map { gapText(it, readiness.adapter, it in readiness.blocking) },
+                    blocked,
+                    hotspotOffNote = hotspotNote,
+                )
             }
-            card.updateState(
-                sessionPhase(CarPlayBackgroundSession.hasSession(), CarPlayBackgroundSession.active),
-                DiPlayPreferences.phoneName(this),
-                shown.map { gapText(it, readiness.adapter, it in readiness.blocking) },
-                blocked,
-                hotspotOffNote = hotspotNote,
+        }
+        // Wired E01 refreshes only its audio label. Other builds retain live wireless status updates.
+        if (wiredOnlyProfile) {
+            widgets?.updateAudioState(audioChannelLabel())
+        } else {
+            widgets?.updateState(
+                currentHotspotMode(),
+                hotspotSsid(),
+                joinedWifiName(),
+                audioChannelLabel(),
+                !CarPlayBackgroundSession.hasSession() && !bluetoothRestartInProgress,
             )
         }
-        // The quick column reads the same live values: the car can join or leave a network, and its
-        // saved hotspot name can change in the car's settings, while this page is up — no tap
-        // rebuilds it. Equal values are a no-op inside updateState, so a quiet tick touches nothing.
-        widgets?.updateState(
-            currentHotspotMode(),
-            hotspotSsid(),
-            joinedWifiName(),
-            audioChannelLabel(),
-            !CarPlayBackgroundSession.hasSession() && !bluetoothRestartInProgress,
-        )
     }
     private fun reportFileName() = "DiPlay-${SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US).format(Date())}.txt"
 

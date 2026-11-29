@@ -107,6 +107,44 @@ class MediaCodecSupportTest {
         assertEquals(0, MediaCodecSupport.hevcCodecSpecificData(truncated).size)
     }
 
+    @Test
+    fun hevcConfigurationRejectsZeroLengthParameterSets() {
+        val record = hevcRecord(
+            byteArrayOf(),
+            byteArrayOf(0x42, 0x01, 0x02),
+            byteArrayOf(0x44, 0x01),
+        )
+        assertEquals(0, MediaCodecSupport.hevcCodecSpecificData(record).size)
+    }
+
+    @Test
+    fun hevcConfigurationRequiresVpsSpsAndPps() {
+        val complete = hevcRecord(
+            byteArrayOf(0x40, 0x01),
+            byteArrayOf(0x42, 0x01, 0x02),
+            byteArrayOf(0x44, 0x01),
+        )
+        // Remove the first (VPS) array while preserving the fixed hvcC header.
+        val withoutVps = ByteArray(complete.size - 7)
+        complete.copyInto(withoutVps, 0, 0, 23)
+        complete.copyInto(withoutVps, 23, 30, complete.size)
+        withoutVps[22] = 2
+        assertEquals(0, MediaCodecSupport.hevcCodecSpecificData(withoutVps).size)
+    }
+
+    @Test
+    fun hevcConfigurationRejectsArrayTypeMismatchAndTrailingBytes() {
+        val record = hevcRecord(
+            byteArrayOf(0x40, 0x01),
+            byteArrayOf(0x42, 0x01, 0x02),
+            byteArrayOf(0x44, 0x01),
+        )
+        val mismatched = record.copyOf()
+        mismatched[23] = 33 // Array declares SPS, but its NAL header is VPS.
+        assertEquals(0, MediaCodecSupport.hevcCodecSpecificData(mismatched).size)
+        assertEquals(0, MediaCodecSupport.hevcCodecSpecificData(record + byteArrayOf(0x55)).size)
+    }
+
     private fun hevcRecord(vararg parameterSets: ByteArray): ByteArray {
         var size = 23
         parameterSets.forEach { size += 5 + it.size }

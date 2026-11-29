@@ -382,8 +382,8 @@
     <string name="report_uploaded_detail">诊断报告已发送到两个目标位置。</string>
     <string name="report_upload_succeeded">成功</string>
     <string name="report_upload_failed">失败</string>
-    <string name="report_upload_channels_detail">GitHub：%1$s\\n邮箱：%2$s\\n报告大小：%3$d 字节。</string>
-    <string name="report_upload_local_copy">本地副本已保留：\\n%1$s</string>
+    <string name="report_upload_channels_detail">GitHub：%1$s\n邮箱：%2$s\n报告大小：%3$d 字节。</string>
+    <string name="report_upload_local_copy">本地副本已保留：\n%1$s</string>
     <string name="saving_report">正在保存报告…</string>
     <string name="uploading_report">正在上传…</string>
     <string name="security">安全类型</string>

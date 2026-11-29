@@ -85,12 +85,7 @@ object MediaCodecSupport {
 
     /** Converts CarPlay's length-prefixed NAL units into an Annex B byte stream. */
     fun toAnnexB(lengthPrefixed: ByteArray): ByteArray {
-        if (lengthPrefixed.size >= 4 &&
-            lengthPrefixed[0] == 0.toByte() &&
-            lengthPrefixed[1] == 0.toByte() &&
-            lengthPrefixed[2] == 0.toByte() &&
-            lengthPrefixed[3] == 1.toByte()
-        ) {
+        if (hasAnnexBStartCode(lengthPrefixed)) {
             return lengthPrefixed
         }
 
@@ -124,12 +119,7 @@ object MediaCodecSupport {
 
     /** Direct zero-allocation write of Annex B stream into a target ByteBuffer. Returns bytes written, or -1 on overflow/malformed. */
     fun writeAnnexB(lengthPrefixed: ByteArray, target: ByteBuffer): Int {
-        if (lengthPrefixed.size >= 4 &&
-            lengthPrefixed[0] == 0.toByte() &&
-            lengthPrefixed[1] == 0.toByte() &&
-            lengthPrefixed[2] == 0.toByte() &&
-            lengthPrefixed[3] == 1.toByte()
-        ) {
+        if (hasAnnexBStartCode(lengthPrefixed)) {
             if (lengthPrefixed.size > target.remaining()) return -1
             target.put(lengthPrefixed)
             return lengthPrefixed.size
@@ -162,12 +152,7 @@ object MediaCodecSupport {
 
     /** IDR (AVC) or IRAP (HEVC) starts an independently decodable reference chain on length-prefixed bytes without intermediate conversion. */
     fun isRandomAccessLengthPrefixed(nalus: ByteArray, codec: VideoCodec): Boolean {
-        if (nalus.size >= 4 &&
-            nalus[0] == 0.toByte() &&
-            nalus[1] == 0.toByte() &&
-            nalus[2] == 0.toByte() &&
-            nalus[3] == 1.toByte()
-        ) {
+        if (hasAnnexBStartCode(nalus)) {
             return isRandomAccess(nalus, codec)
         }
         var offset = 0
@@ -255,6 +240,13 @@ object MediaCodecSupport {
         7_350 -> 12
         else -> 3
     }
+
+    private fun hasAnnexBStartCode(bytes: ByteArray): Boolean =
+        bytes.size >= 3 &&
+            bytes[0] == 0.toByte() &&
+            bytes[1] == 0.toByte() &&
+            (bytes[2] == 1.toByte() ||
+                (bytes.size >= 4 && bytes[2] == 0.toByte() && bytes[3] == 1.toByte()))
 
     private fun emptySet(): Pair<ByteArray, ByteArray> = ByteArray(0) to ByteArray(0)
 

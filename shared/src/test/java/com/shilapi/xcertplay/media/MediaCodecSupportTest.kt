@@ -165,6 +165,27 @@ class MediaCodecSupportTest {
         return record
     }
 
+    @Test
+    fun acceptsThreeByteAnnexBStartCodesWithoutTreatingThemAsLengths() {
+        val annexB = byteArrayOf(0, 0, 1, 0x65, 0x11, 0, 0, 1, 0x41, 0x22)
+        assertArrayEquals(annexB, MediaCodecSupport.toAnnexB(annexB))
+
+        val target = ByteBuffer.allocateDirect(annexB.size)
+        assertEquals(annexB.size, MediaCodecSupport.writeAnnexB(annexB, target))
+        target.flip()
+        val actual = ByteArray(target.remaining())
+        target.get(actual)
+        assertArrayEquals(annexB, actual)
+    }
+
+    @Test
+    fun detectsRandomAccessInThreeByteAnnexBInput() {
+        val idr = byteArrayOf(0, 0, 1, 0x65, 0x01)
+        val inter = byteArrayOf(0, 0, 1, 0x41, 0x01)
+        assertTrue(MediaCodecSupport.isRandomAccessLengthPrefixed(idr, VideoCodec.H264))
+        assertFalse(MediaCodecSupport.isRandomAccessLengthPrefixed(inter, VideoCodec.H264))
+    }
+
     @Test fun writeAnnexBDirectlyPopulatesByteBufferWithoutIntermediateArray() {
         val first = byteArrayOf(0x65, 0x01)
         val second = byteArrayOf(0x41, 0x02, 0x03)

@@ -9,6 +9,36 @@ import org.junit.Assert.assertFalse
 import java.nio.ByteBuffer
 
 class MediaCodecSupportTest {
+    @Test fun avcConfigurationExtractsCompleteSpsAndPps() {
+        val config = byteArrayOf(
+            1, 100, 0, 31, -1, -31, 0, 2, 0x67, 0x64,
+            1, 0, 2, 0x68, 0xee.toByte(),
+        )
+        val (sps, pps) = MediaCodecSupport.avcParameterSets(config)
+        assertArrayEquals(byteArrayOf(0x67, 0x64), sps)
+        assertArrayEquals(byteArrayOf(0x68, 0xee.toByte()), pps)
+    }
+
+    @Test fun avcConfigurationRejectsTruncatedSpsOrPpsInsteadOfReturningPartialSets() {
+        val truncatedSps = byteArrayOf(1, 100, 0, 31, -1, -31, 0, 3, 0x67, 0x64, 1, 0, 2, 0x68, 0xee.toByte())
+        val truncatedPps = byteArrayOf(1, 100, 0, 31, -1, -31, 0, 2, 0x67, 0x64, 1, 0, 3, 0x68, 0xee.toByte())
+        val emptySps = MediaCodecSupport.avcParameterSets(truncatedSps)
+        val emptyPps = MediaCodecSupport.avcParameterSets(truncatedPps)
+        assertEquals(0, emptySps.first.size)
+        assertEquals(0, emptySps.second.size)
+        assertEquals(0, emptyPps.first.size)
+        assertEquals(0, emptyPps.second.size)
+    }
+
+    @Test fun avcConfigurationRejectsUnsupportedVersionAndMissingParameterSets() {
+        val wrongVersion = byteArrayOf(2, 100, 0, 31, -1, -31, 0, 2, 0x67, 0x64, 1, 0, 2, 0x68, 0xee.toByte())
+        val noSps = byteArrayOf(1, 100, 0, 31, -1, -32, 0, 1, 0x68)
+        val noPps = byteArrayOf(1, 100, 0, 31, -1, -31, 0, 2, 0x67, 0x64, 0)
+        assertEquals(0, MediaCodecSupport.avcParameterSets(wrongVersion).first.size)
+        assertEquals(0, MediaCodecSupport.avcParameterSets(noSps).first.size)
+        assertEquals(0, MediaCodecSupport.avcParameterSets(noPps).second.size)
+    }
+
     @Test fun aacAccessUnitRejectsTruncatedAndEmptyPayloads() {
         // AU-size occupies the upper 13 bits of the AU-header (in bits, not bytes).
         val truncated = byteArrayOf(0, 16, 0, 32, 0x11, 0x22, 0x33)

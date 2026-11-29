@@ -306,32 +306,42 @@ class IphoneUsbHost(
         if (!usbManager.hasPermission(device)) {
             throw IphoneUsbException.PermissionDenied("USB permission has not been granted")
         }
+        val openStartedNs = System.nanoTime()
         val connection = usbManager.openDevice(device)
             ?: throw IphoneUsbException.DeviceUnavailable("UsbManager could not open the iPhone")
+        logUsbStage("usb-open-device", openStartedNs)
         var claimedInterface: UsbInterface? = null
         try {
+            val configurationStartedNs = System.nanoTime()
             val configuration = IphoneCarPlayConfiguration.find(device)
                 ?: throw IphoneUsbException.Protocol(
                     "Re-enumerated iPhone exposes no USBMUX CarPlay configuration",
                 )
+            logUsbStage("usb-find-carplay-configuration", configurationStartedNs)
+            val selectStartedNs = System.nanoTime()
             if (!selectUsbConfiguration(connection, configuration)) {
                 DiagLog.w(
                     IphoneCarPlayConfiguration.TAG,
                     "setConfiguration ${configuration.id} reported failure; claiming anyway",
                 )
             }
+            logUsbStage("usb-select-carplay-configuration", selectStartedNs)
+            val endpointsStartedNs = System.nanoTime()
             val usbMux = IphoneCarPlayConfiguration.usbMuxInterface(configuration)
                 ?: throw IphoneUsbException.Protocol("CarPlay configuration exposes no USBMUX interface")
             val endpoints = IphoneCarPlayConfiguration.usbMuxEndpoints(usbMux)
                 ?: throw IphoneUsbException.Protocol("USBMUX interface exposes no bulk endpoint pair")
+            logUsbStage("usb-find-usbmux-endpoints", endpointsStartedNs)
             DiagLog.i(
                 IphoneCarPlayConfiguration.TAG,
                 "usbmux iface=${usbMux.id} alt=${IphoneCarPlayConfiguration.alternateSetting(usbMux)} " +
                     "out=0x${endpoints.first.address.toString(16)} in=0x${endpoints.second.address.toString(16)}",
             )
+            val claimStartedNs = System.nanoTime()
             if (!connection.claimInterface(usbMux, true)) {
                 throw IphoneUsbException.DeviceUnavailable("Android could not claim USBMUX interface 1")
             }
+            logUsbStage("usb-claim-usbmux-interface", claimStartedNs)
             claimedInterface = usbMux
             return Iap2UsbSession(connection, endpoints.first, endpoints.second)
         } catch (error: Throwable) {
@@ -339,6 +349,11 @@ class IphoneUsbHost(
             connection.close()
             throw error
         }
+    }
+
+    private fun logUsbStage(stage: String, startedNs: Long) {
+        val elapsedMs = (System.nanoTime() - startedNs) / NANOS_PER_MILLISECOND
+        DiagLog.i(IphoneCarPlayConfiguration.TAG, "$stage elapsedMs=$elapsedMs")
     }
 
     private fun requireConfiguredDevice(device: UsbDevice) {
@@ -393,6 +408,7 @@ class IphoneUsbHost(
         private const val CARPLAY_CONFIGURATION_INDEX = 0x0004
         private const val VENDOR_RESPONSE_LENGTH = 1
         private const val CONTROL_TRANSFER_TIMEOUT_MILLIS = 1_000
+        private const val NANOS_PER_MILLISECOND = 1_000_000L
     }
 
 }

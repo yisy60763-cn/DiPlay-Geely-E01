@@ -808,6 +808,7 @@ private class AudioRenderer(
     private var inputDropped = 0
     private var outputBuffers = 0
     private var firstPcmLogged = false
+    private var audioWriteFailureLogged = false
     private val packetsReceived = AtomicInteger()
     private val packetsDropped = AtomicInteger()
     private val lastArrivalNs = AtomicLong()
@@ -1358,7 +1359,10 @@ private class AudioRenderer(
                 track.write(data, offset + written, writeLength)
             }
             maxWriteMs = maxOf(maxWriteMs, (System.nanoTime() - writeStarted) / 1_000_000L)
-            if (count <= 0) break
+            if (count <= 0) {
+                reportAudioWriteFailure(track, count)
+                break
+            }
             written += count
             bufferProgress.written(count)
             lastPcmWriteNs = System.nanoTime()
@@ -1378,10 +1382,27 @@ private class AudioRenderer(
             } else {
                 track.write(data, offset + written, length - written)
             }
-            if (count <= 0) break
+            if (count <= 0) {
+                reportAudioWriteFailure(track, count)
+                break
+            }
             written += count
             bufferProgress.written(count)
         }
+    }
+
+    /**
+     * A failed AudioTrack.write used to look like a silent audio gap. Keep the hot path quiet,
+     * but record the first platform error with enough state to diagnose call/media routing.
+     */
+    private fun reportAudioWriteFailure(track: AudioTrack, result: Int) {
+        if (audioWriteFailureLogged) return
+        audioWriteFailureLogged = true
+        val message = "AudioTrack write failed result=$result state=${track.state} " +
+            "playState=${track.playState} audioType=${format.audioType} " +
+            "rate=${format.sampleRate} channels=${format.channels}"
+        DiagLog.e(TAG, message)
+        report("Audio: $message")
     }
 
     private fun startPlayback(track: AudioTrack, reason: String) {

@@ -201,6 +201,22 @@ class MediaCodecSupportTest {
         assertArrayEquals(expected, actual)
     }
 
+    @Test fun writeAnnexBRejectsInsufficientCapacityWithoutPartiallyWriting() {
+        val avcc = byteArrayOf(0, 0, 0, 4, 0x65, 1, 2, 3)
+        val tooSmall = ByteBuffer.allocateDirect(7)
+        tooSmall.put(0x55)
+        val initialPosition = tooSmall.position()
+
+        assertEquals(-1, MediaCodecSupport.writeAnnexB(avcc, tooSmall))
+        assertEquals(initialPosition, tooSmall.position())
+        assertEquals(0x55.toByte(), tooSmall.get(0))
+
+        val malformedTail = avcc + byteArrayOf(0, 0, 0, 8, 0x41)
+        val target = ByteBuffer.allocateDirect(64)
+        assertEquals(-1, MediaCodecSupport.writeAnnexB(malformedTail, target))
+        assertEquals(0, target.position())
+    }
+
     @Test fun isRandomAccessDetectsIdrDirectlyOnLengthPrefixedBytes() {
         val idrAvcc = byteArrayOf(0, 0, 0, 2, 0x65, 1)
         val nonIdrAvcc = byteArrayOf(0, 0, 0, 2, 0x41, 1)

@@ -34,6 +34,7 @@ class Iap2UsbMuxHost private constructor(
         require(destinationPort in 1..0xffff) { "destinationPort must be a valid TCP port" }
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
 
+        val connectStartedNs = System.nanoTime()
         val connection = synchronized(stateLock) {
             checkOpenLocked()
             val sourcePort = allocateSourcePortLocked()
@@ -47,6 +48,7 @@ class Iap2UsbMuxHost private constructor(
                 connection.abort()
                 throw IphoneUsbException.TimedOut("USBMUX TCP connection to port $destinationPort timed out")
             }
+            logStage("usbmux-tcp-connect-$destinationPort", connectStartedNs)
             return connection
         } catch (error: IphoneUsbException) {
             removeConnection(connection)
@@ -101,6 +103,7 @@ class Iap2UsbMuxHost private constructor(
     }
 
     private fun begin() {
+        val handshakeStartedNs = System.nanoTime()
         val version = ByteArray(VERSION_MESSAGE_BYTES)
         putU32(version, 0, PROTOCOL_VERSION)
         putU32(version, 4, VERSION_MESSAGE_BYTES)
@@ -138,7 +141,10 @@ class Iap2UsbMuxHost private constructor(
             DiagLog.i("xcertplay-usb", "discarding stale usbmux TCP frame before version reply")
         }
         DiagLog.i("xcertplay-usb", "usbmux version accepted: ${reply.word8}")
+        logStage("usbmux-version-handshake", handshakeStartedNs)
+        val setupStartedNs = System.nanoTime()
         sendFrame(PROTOCOL_SETUP, byteArrayOf(SETUP_VALUE.toByte()))
+        logStage("usbmux-setup", setupStartedNs)
         readerThread = Thread(::readerLoop, "iap2-usbmux-reader").apply {
             isDaemon = true
             start()
@@ -228,6 +234,11 @@ class Iap2UsbMuxHost private constructor(
         )
     }
 
+    private fun logStage(stage: String, startedNs: Long) {
+        val elapsedMs = (System.nanoTime() - startedNs) / NANOS_PER_MILLISECOND
+        DiagLog.i("xcertplay-usb", "$stage elapsedMs=$elapsedMs")
+    }
+
     private fun fail(error: IphoneUsbException) {
         val activeConnections = synchronized(stateLock) {
             if (closed) return
@@ -273,6 +284,7 @@ class Iap2UsbMuxHost private constructor(
         private const val CONNECT_TIMEOUT_MILLIS = 5_000L
         private const val WRITE_TIMEOUT_MILLIS = 2_000
         private const val CLOSE_JOIN_MARGIN_MILLIS = 100L
+        private const val NANOS_PER_MILLISECOND = 1_000_000L
 
         /** Performs the USBMUX v2 handshake and starts the framed reader. */
         fun open(

@@ -3949,7 +3949,7 @@ class DiPlayActivity : ComponentActivity() {
                                 if (upload.githubUploaded) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed),
                                 if (upload.emailSent) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed),
                                 bytes,
-                            ) + if (upload.failures.isEmpty()) "" else "\\n\\n" + upload.failures.joinToString("\\n")
+                            ) + if (upload.failures.isEmpty()) "" else "\n\n" + upload.failures.joinToString("\n")
                         } else {
                             result.exceptionOrNull()?.message?.take(500).orEmpty()
                         }

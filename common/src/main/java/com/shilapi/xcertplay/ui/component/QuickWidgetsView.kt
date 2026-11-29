@@ -245,6 +245,11 @@ class QuickWidgetsView(
         audioValue.text = audioChannelLabel
     }
 
+    /** Update only the visible audio label in a wired-only cockpit; never query wireless state. */
+    fun updateAudioState(audioChannelLabel: String) {
+        if (audioValue.text != audioChannelLabel) audioValue.text = audioChannelLabel
+    }
+
     private fun paintTab(tab: Button, active: Boolean) {
         tab.setTextColor(if (active) palette.textMain else palette.textMuted)
         tab.background = if (active) {

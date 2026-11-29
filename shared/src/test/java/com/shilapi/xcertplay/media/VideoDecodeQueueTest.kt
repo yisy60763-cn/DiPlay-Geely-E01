@@ -61,6 +61,23 @@ class VideoDecodeQueueTest {
         assertNull(queue.poll(0))
     }
 
+    @Test fun referenceChainRecognizesThreeByteAnnexBForAvcAndHevc() {
+        val chain = VideoReferenceChain()
+        val avcIdr = byteArrayOf(0, 0, 1, 0x65, 1)
+        val hevcIrap = byteArrayOf(0, 0, 1, 0x26, 1)
+
+        assertTrue(chain.accepts(avcIdr, VideoCodec.H264))
+        assertTrue(chain.needsKeyFrame) // Recognition alone must not unlock dependent pictures.
+        chain.onQueued()
+        assertFalse(chain.needsKeyFrame)
+
+        chain.reset()
+        assertTrue(chain.accepts(hevcIrap, VideoCodec.H265))
+        assertTrue(chain.needsKeyFrame)
+        chain.onQueued()
+        assertFalse(chain.needsKeyFrame)
+    }
+
     @Test fun fullOutputMustBeDrainedWhileRetryingTheSameInput() {
         var heldOutputs = 2
         var dequeues = 0

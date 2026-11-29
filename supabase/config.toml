@@ -1,0 +1,6 @@
+project_id = "qcurqseyionspzhtdgun"
+
+[functions.diagnostic-upload]
+# Keep gateway JWT verification enabled. The Android client sends the legacy anon JWT
+# in Authorization and the current publishable key in apikey.
+verify_jwt = true

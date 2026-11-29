@@ -52,10 +52,19 @@ android {
         // connects the one with the odd name, in a second app with its own settings. Both packages
         // this project hands out are release builds: one application id, one key, and each installs
         // over the other with its settings kept.
+        debug {
+            // Shrink the installable vehicle-test APK as well: retain the app's diagnostic names
+            // and reflective entry points via the shared ProGuard rules, but let R8 remove dead code.
+            optimization {
+                enable = true
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
         release {
-            // R8 and resource shrinking, for the package that is handed out. This was off, and it is
-            // what the size was made of: 13.6 MB of dex before shrinking, 4.9 MB of it inside the APK.
-            // The only classes this app looks up by name are the two constants in proguard-rules.pro.
+            // R8 code shrinking and optimization for the standalone package.
             optimization {
                 enable = true
             }

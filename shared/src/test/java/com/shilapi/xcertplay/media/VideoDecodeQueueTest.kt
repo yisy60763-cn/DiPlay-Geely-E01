@@ -54,6 +54,13 @@ class VideoDecodeQueueTest {
         assertNull(queue.poll(0))
     }
 
+    @Test fun oversizedFrameOnEmptyQueueStillRequestsReferenceRecovery() {
+        val queue = VideoDecodeQueue(maxFrames = 4, maxBytes = 5)
+        queue.offer(VideoJob.Frame(ByteArray(6)))
+        assertEquals(VideoJob.Resync, queue.poll(0))
+        assertNull(queue.poll(0))
+    }
+
     @Test fun fullOutputMustBeDrainedWhileRetryingTheSameInput() {
         var heldOutputs = 2
         var dequeues = 0

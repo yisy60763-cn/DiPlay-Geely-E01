@@ -68,7 +68,10 @@ class LockdownPairingClient(
                     )
                 }
                 DiagLog.i(TAG, "lockdown pair attempt=$attempt")
+                val pairStartedNs = System.nanoTime()
                 val response = channel.request(pairRequest(label, record), stepTimeoutMillis(deadline))
+                val pairElapsedMs = (System.nanoTime() - pairStartedNs) / NANOS_PER_MILLISECOND
+                DiagLog.i(TAG, "lockdown Pair response attempt=$attempt elapsedMs=$pairElapsedMs")
                 checkCancelled(isCancelled)
                 when (val error = response.errorCodeOrNull()) {
                     null -> return PairedRecord(record, response.entries["EscrowBag"].asOptionalData())
@@ -130,6 +133,7 @@ class LockdownPairingClient(
         isCancelled: () -> Boolean,
     ) {
         checkCancelled(isCancelled)
+        val requestStartedNs = System.nanoTime()
         val response = channel.request(
             LockdownPlistValue.Dictionary(
                 linkedMapOf(
@@ -141,9 +145,10 @@ class LockdownPairingClient(
             ),
             stepTimeoutMillis(deadline),
         )
+        val elapsedMs = (System.nanoTime() - requestStartedNs) / NANOS_PER_MILLISECOND
         checkCancelled(isCancelled)
         response.errorCodeOrNull()?.let { throw LockdownPairingException.RemoteError(it) }
-        DiagLog.i(TAG, "lockdown UntrustedHostBUID set")
+        DiagLog.i(TAG, "lockdown UntrustedHostBUID set elapsedMs=$elapsedMs")
     }
 
     private fun getValue(
@@ -154,6 +159,7 @@ class LockdownPairingClient(
         isCancelled: () -> Boolean,
     ): LockdownPlistValue {
         checkCancelled(isCancelled)
+        val requestStartedNs = System.nanoTime()
         val response = channel.request(
             LockdownPlistValue.Dictionary(
                 linkedMapOf(
@@ -164,8 +170,10 @@ class LockdownPairingClient(
             ),
             stepTimeoutMillis(deadline),
         )
+        val elapsedMs = (System.nanoTime() - requestStartedNs) / NANOS_PER_MILLISECOND
         checkCancelled(isCancelled)
         response.errorCodeOrNull()?.let { throw LockdownPairingException.RemoteError(it) }
+        DiagLog.i(TAG, "lockdown GetValue key=$key elapsedMs=$elapsedMs")
         return response.entries["Value"]
             ?: throw LockdownPairingException.InvalidResponse("GetValue response omitted Value")
     }

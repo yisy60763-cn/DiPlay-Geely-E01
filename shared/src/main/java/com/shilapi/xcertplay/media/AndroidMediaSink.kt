@@ -1035,9 +1035,21 @@ private class AudioRenderer(
                 },
             )
         }
+        // AudioTrack construction can return an object whose state is not initialized on
+        // vendor ROMs. Do not publish it as ready: subsequent writes would otherwise fail
+        // repeatedly and appear as an unexplained silent stream.
+        if (built.state != AudioTrack.STATE_INITIALIZED) {
+            val state = built.state
+            runCatching { built.release() }
+            val message = "AudioTrack initialization failed state=$state audioType=${format.audioType} " +
+                "rate=${format.sampleRate} channels=${format.channels} route=$routeLabel"
+            DiagLog.e(TAG, message)
+            report("Audio: $message")
+            return
+        }
         synchronized(gainLock) {
             track = built
-            if (format.audioType == "media") setTrackGain(built, mediaGain)
+            if (format.audioType.equals("media", ignoreCase = true)) setTrackGain(built, mediaGain)
         }
         val capacityBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             built.bufferSizeInFrames * frameBytes

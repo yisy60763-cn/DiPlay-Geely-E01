@@ -36,6 +36,33 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Build the opt-in vehicle-test package with the public Supabase client
+      # settings. The legacy anon JWT is injected from Actions Secrets and is
+      # never committed to the repository or printed in the job log.
+      - name: Prepare experimental diagnostic-upload configuration
+        env:
+          SUPABASE_ANON_JWT: ${{ secrets.DIPLAY_SUPABASE_ANON_JWT }}
+        run: |
+          test -n "$SUPABASE_ANON_JWT" || { echo "Missing Actions secret DIPLAY_SUPABASE_ANON_JWT"; exit 1; }
+          {
+            printf '%s\\n' 'diplay.supabase.url=https://qcurqseyionspzhtdgun.supabase.co'
+            printf '%s\\n' 'diplay.supabase.key=sb_publishable_key_configured_in_workflow'
+            printf 'diplay.supabase.anonJwt=%s\\n' "$SUPABASE_ANON_JWT"
+          } > local.properties
+          chmod 600 local.properties
+
+      - name: Build experimental debug APK with diagnostic upload
+        run: ./gradlew :mobile:assembleDebug -Pexperimental=on --stacktrace
+
+      - name: Upload experimental debug APK (vehicle test package)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diplay-e01-experimental-wired-apk
+          path: mobile/build/outputs/apk/debug/mobile-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build source-only debug APK (prioritize delivery)
         run: ./gradlew :mobile:assembleDebug --stacktrace
 

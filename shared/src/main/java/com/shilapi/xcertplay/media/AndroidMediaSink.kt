@@ -471,11 +471,21 @@ private class VideoDecoder(
         }
         if (codec == VideoCodec.H265) {
             val csd = MediaCodecSupport.hevcCodecSpecificData(codecData)
-            if (csd.isNotEmpty()) format.setByteBuffer("csd-0", ByteBuffer.wrap(csd))
+            if (csd.isEmpty()) {
+                report("invalid HEVC decoder configuration: missing or malformed VPS/SPS/PPS")
+                requestKeyFrameIfDue()
+                return false
+            }
+            format.setByteBuffer("csd-0", ByteBuffer.wrap(csd))
         } else {
             val (sps, pps) = MediaCodecSupport.avcParameterSets(codecData)
-            if (sps.isNotEmpty()) format.setByteBuffer("csd-0", ByteBuffer.wrap(START_CODE + sps))
-            if (pps.isNotEmpty()) format.setByteBuffer("csd-1", ByteBuffer.wrap(START_CODE + pps))
+            if (sps.isEmpty() || pps.isEmpty()) {
+                report("invalid AVC decoder configuration: missing or malformed SPS/PPS")
+                requestKeyFrameIfDue()
+                return false
+            }
+            format.setByteBuffer("csd-0", ByteBuffer.wrap(START_CODE + sps))
+            format.setByteBuffer("csd-1", ByteBuffer.wrap(START_CODE + pps))
         }
         var candidate: MediaCodec? = null
         val next = try {

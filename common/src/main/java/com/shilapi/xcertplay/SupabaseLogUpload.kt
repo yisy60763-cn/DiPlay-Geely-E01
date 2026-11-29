@@ -68,7 +68,7 @@ internal object SupabaseLogUpload {
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
         }
-        try {
+        return try {
             connection.outputStream.use { it.write(payload) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream

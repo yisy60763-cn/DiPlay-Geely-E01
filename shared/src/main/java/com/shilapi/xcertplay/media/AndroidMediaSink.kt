@@ -966,6 +966,11 @@ private class AudioRenderer(
             }
         } catch (error: Exception) {
             DiagLog.e(TAG, "audio decoder configuration failed mime=$mime", error)
+            report(
+                "Audio: decoder configuration failed codec=${format.codec} mime=$mime " +
+                    "audioType=${format.audioType} rate=${format.sampleRate} " +
+                    "channels=${format.channels} error=${error.javaClass.simpleName}",
+            )
             null
         }
     }

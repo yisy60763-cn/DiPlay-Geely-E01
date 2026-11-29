@@ -21,6 +21,7 @@ internal class VideoStats(
     private val received = AtomicInteger(0)
     private val rendered = AtomicInteger(0)
     private val recoveries = AtomicInteger(0)
+    private val cumulativeRecoveries = AtomicLong(0L)
     private val bytes = AtomicLong(0L)
     private val maxArrivalGapNs = AtomicLong(0L)
     private val touchLock = Any()
@@ -81,7 +82,7 @@ internal class VideoStats(
         }
     }
 
-    fun onRecovery() { recoveries.incrementAndGet() }
+    fun onRecovery() { recoveries.incrementAndGet(); cumulativeRecoveries.incrementAndGet() }
 
     @Synchronized fun logIfDue(): String? {
         val now = nanoTime()
@@ -155,7 +156,7 @@ internal class VideoStats(
             rxFps = lastTelemetryRxFps,
             shownFps = lastTelemetryShownFps,
             touchLatencyMs = touchAvg,
-            recoveries = recoveries.get(),
+            recoveries = cumulativeRecoveries.get().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
         )
     }
 

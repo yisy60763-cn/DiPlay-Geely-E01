@@ -214,15 +214,20 @@ class IphoneUsbHost(
         executor.execute {
             callback(runTransition(device) { connection ->
                 val response = ByteArray(VENDOR_RESPONSE_LENGTH)
-                val transferred = connection.controlTransfer(
-                    USB_VENDOR_DEVICE_IN,
-                    CARPLAY_CONFIGURATION_REQUEST,
-                    0,
-                    CARPLAY_CONFIGURATION_INDEX,
-                    response,
-                    response.size,
-                    CONTROL_TRANSFER_TIMEOUT_MILLIS,
-                )
+                val requestStartedNs = System.nanoTime()
+                val transferred = try {
+                    connection.controlTransfer(
+                        USB_VENDOR_DEVICE_IN,
+                        CARPLAY_CONFIGURATION_REQUEST,
+                        0,
+                        CARPLAY_CONFIGURATION_INDEX,
+                        response,
+                        response.size,
+                        CONTROL_TRANSFER_TIMEOUT_MILLIS,
+                    )
+                } finally {
+                    logUsbStage("usb-reenumeration-vendor-request", requestStartedNs)
+                }
                 if (transferred != response.size) {
                     throw IphoneUsbException.Protocol(
                         "usb/reenum vendor IN 0xC0 request 0x52 value 0 index 4 " +
@@ -286,12 +291,16 @@ class IphoneUsbHost(
         if (!usbManager.hasPermission(device)) {
             throw IphoneUsbException.PermissionDenied("USB permission has not been granted")
         }
+        val openStartedNs = System.nanoTime()
         val connection = usbManager.openDevice(device)
             ?: throw IphoneUsbException.DeviceUnavailable("UsbManager could not open the iPhone")
+        logUsbStage("usb-transition-open-device", openStartedNs)
         try {
             operation(connection)
         } finally {
+            val closeStartedNs = System.nanoTime()
             connection.close()
+            logUsbStage("usb-transition-close-device", closeStartedNs)
         }
     } catch (error: IphoneUsbException) {
         TransitionResult.Failed(error)

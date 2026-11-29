@@ -8,11 +8,11 @@ The Android APK must contain only the Supabase project URL and its public/anon c
 
 ## Provisioning
 
-1. Create a private repository named `DiPlay-E01-Diagnostics` under the GitHub account that will own the reports.
+1. The private diagnostics repository has been created: `yisy60763-cn/DiPlay-E01-Diagnostics` (default branch: `main`). Keep it private. It is currently empty.
 2. Create a fine-grained GitHub token restricted to that repository, with **Contents: Read and write** only. Store it as a Supabase Edge Function secret named `GITHUB_TOKEN`.
 3. Verify a sender domain with Resend. Store the API key as `RESEND_API_KEY` and a verified sender address as `DIAGNOSTICS_FROM`.
 4. Set these Supabase Edge Function secrets:
-   - `GITHUB_OWNER` — GitHub account name
+   - `GITHUB_OWNER` — `yisy60763-cn`
    - `GITHUB_REPO` — `DiPlay-E01-Diagnostics`
    - `GITHUB_BRANCH` — optional, defaults to `main`
    - `DIAGNOSTICS_TO` — the driver's chosen recipient address

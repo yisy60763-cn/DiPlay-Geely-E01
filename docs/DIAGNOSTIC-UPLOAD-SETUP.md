@@ -1,34 +1,67 @@
 # DiPlay E01 dual-channel diagnostic upload
 
-This service receives a report from the car head unit and sends it to both:
-- a **private** GitHub diagnostics repository;
+The driver can explicitly send one generated report to both:
+- the **private** GitHub repository `yisy60763-cn/DiPlay-E01-Diagnostics`;
 - the configured diagnostics mailbox.
 
-The Android APK must contain only the Supabase project URL and its public/anon client key. Never put a GitHub token, Resend API key, service-role key, or SMTP password in the APK or in `local.properties`.
+The Android app contains only public Supabase client credentials. GitHub and Resend credentials remain in Supabase Edge Function secrets.
 
-## Provisioning
+## Server secrets
 
-1. The private diagnostics repository has been created: `yisy60763-cn/DiPlay-E01-Diagnostics` (default branch: `main`). Keep it private. It is currently empty.
-2. Create a fine-grained GitHub token restricted to that repository, with **Contents: Read and write** only. Store it as a Supabase Edge Function secret named `GITHUB_TOKEN`.
-3. Verify a sender domain with Resend. Store the API key as `RESEND_API_KEY` and a verified sender address as `DIAGNOSTICS_FROM`.
-4. Set these Supabase Edge Function secrets:
-   - `GITHUB_OWNER` — `yisy60763-cn`
-   - `GITHUB_REPO` — `DiPlay-E01-Diagnostics`
-   - `GITHUB_BRANCH` — optional, defaults to `main`
-   - `DIAGNOSTICS_TO` — the driver's chosen recipient address
-   - `GITHUB_TOKEN`, `RESEND_API_KEY`, `DIAGNOSTICS_FROM`
-5. Deploy `supabase/functions/diagnostic-upload/index.ts` as the function `diagnostic-upload`.
-6. Keep Supabase JWT verification enabled. The Android client must call the function with the project's public API key and a valid Supabase anon JWT in the Authorization header. Do not disable gateway verification just to make a publishable key work.
-7. Configure provider-side rate limits and monitor function invocations. The function caps report size at 5 MiB and never accepts a destination address or repository name from the client.
+The Supabase project already has these custom Edge Function secrets configured:
 
-## Data handling
+- `GITHUB_TOKEN` — fine-grained token restricted to the diagnostics repository, Contents: Read and write.
+- `GITHUB_OWNER` — `yisy60763-cn`
+- `GITHUB_REPO` — `DiPlay-E01-Diagnostics`
+- `GITHUB_BRANCH` — `main`
+- `RESEND_API_KEY` — Resend API key.
+- `DIAGNOSTICS_FROM` — `DiPlay E01 <onboarding@resend.dev>` for Resend test mode.
+- `DIAGNOSTICS_TO` — `yisy60763@gmail.com`
 
-- Reports are sent only after the driver explicitly taps upload.
-- The destination email is configured on the server, not supplied by the APK.
-- GitHub reports are stored only in the private diagnostics repository.
-- The function returns separate GitHub and email statuses. A partial result is not reported as full success.
+Do not place any of these secret values in the APK, source repository, or chat.
+
+## Supabase client credentials
+
+The Android experimental build needs two different values:
+
+- `diplay.supabase.url` — `https://qcurqseyionspzhtdgun.supabase.co`
+- `diplay.supabase.key` — the project's current **publishable** key (starts with `sb_publishable_`); this is sent in the `apikey` header.
+- `diplay.supabase.anonJwt` — the project's legacy **anon** JWT (three dot-separated sections); this is sent as `Authorization: Bearer ...` because the Supabase Edge gateway's JWT verification remains enabled.
+
+Put these values in the developer's local `local.properties` only. Do not commit that file. The legacy anon JWT is public-client access, not a service-role credential, but it is still not a server secret. Never use the `sb_secret_` key or service-role key in the app.
+
+If the dashboard only shows the new publishable/secret keys, open the legacy API keys view and copy the legacy anon key for `diplay.supabase.anonJwt`. Do not paste it into chat.
+
+## Deploy the Edge Function
+
+Deploy `supabase/functions/diagnostic-upload/index.ts` under the function name `diagnostic-upload` using the Supabase CLI:
+
+```sh
+supabase login
+supabase link --project-ref qcurqseyionspzhtdgun
+supabase functions deploy diagnostic-upload
+```
+
+Keep **Verify JWT with legacy secret** enabled (the default gateway verification). Do not disable JWT verification to work around a client-key mismatch. The Android request sends the publishable key in `apikey` and the legacy anon JWT in `Authorization`.
+
+The function accepts one JSON report up to 5 MiB. It writes the report to the configured private GitHub repository and sends the same report as an email attachment. It returns independent status fields for both destinations; HTTP 207 means at least one destination failed.
+
+## Resend test-mode limitation
+
+The `onboarding@resend.dev` sender is for testing. Resend test mode restricts recipients to the email address associated with the Resend account. Confirm that the account email is `yisy60763@gmail.com`; otherwise the email channel may be rejected until the account recipient is verified or a sender domain is verified. A custom domain is not needed for GitHub uploads.
+
+## Android behavior and data handling
+
+- Upload runs only after the driver explicitly presses the report-upload button.
+- The app writes a temporary local report copy before sending. It deletes that copy only when both channels succeed; on a partial or total failure, the local file is retained under the app's private `files/diagnostic-reports` directory.
+- The server chooses the repository and recipient. The client cannot supply or override either destination.
+- The Edge Function has a 5 MiB report cap. Oversized reports remain locally available and are not sent.
 - Do not include call audio, microphone recordings, contacts, message contents, passwords, or access tokens in diagnostic reports.
+
+## Security boundary
+
+Supabase gateway JWT verification confirms the request carries this project's public anon client JWT; it does **not** identify the owner of a particular APK. Anyone who extracts the public client credentials could attempt to call the function. Keep the function's JWT verification enabled, keep the GitHub and Resend credentials server-side, monitor invocation usage, and configure available provider-side rate limits. Do not describe the public anon key as a private user authentication mechanism.
 
 ## Current integration status
 
-This directory contains the server-side receiver. It is not live until the private repository, provider secrets, and Supabase function deployment are configured. The Android app must be wired to this endpoint in a follow-up change after the project's Supabase client-key type is confirmed.
+The Android client now targets the Edge Function and reports GitHub/email outcomes separately. The function and client changes still need a successful CI build, deployment to Supabase, and an actual end-to-end test. A successful GitHub Actions build does not prove that the car's network, Resend test recipient, or deployed function works on the vehicle.

@@ -40,7 +40,7 @@ object MediaAudioBuffer {
             trackBufferBytes = maxOf(minBufferBytes * 4, MIN_TRACK_BUFFER_BYTES),
             startBytes = maxOf(minBufferBytes, MIN_START_BUFFER_BYTES),
         )
-        if (audioType != "media") return lowLatency
+        if (!audioType.equals("media", ignoreCase = true)) return lowLatency
         val bytesPerSecond = sampleRate.toLong() * channels.coerceIn(1, 2) * 2
         val start = (bytesPerSecond * sanitize(mediaMillis) / 1000).toInt()
         val headroom = if (isWireless) WIRELESS_HEADROOM_MILLIS else HEADROOM_MILLIS

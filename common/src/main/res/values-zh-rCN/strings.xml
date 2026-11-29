@@ -9,7 +9,7 @@
     <string name="experimental_features">实验性功能</string>
     <string name="experimental_features_hint">只在本地版里有。这些功能还在车上试。</string>
     <string name="experimental_report_upload">报告上传</string>
-    <string name="experimental_report_upload_hint">把诊断报告传到项目自己的日志仓，方便事后看车上那一次跑出了什么。不按按钮就不会发送。</string>
+    <string name="experimental_report_upload_hint">把诊断报告发送到私有 GitHub 仓库和指定邮箱。只有手动点击上传按钮才会发送。</string>
     <string name="vehicle_governance_title">车机治理</string>
     <string name="vehicle_governance_hint">针对吉利 E01 车机的后台服务抑制与系统诊断日志。</string>
     <string name="voice_governance_non_vehicle_hint">（当前为非车机环境 · 配置在真车上自动生效）</string>
@@ -379,7 +379,11 @@
     <string name="save_your_hotspot_details_in_connection_setup_first">请先在“连接设置”中保存热点信息</string>
     <string name="saved_for_your_next_connection">已保存，将在下次连接时生效</string>
     <string name="report_uploaded">已上传</string>
-    <string name="report_uploaded_detail">已放到 logs/%1$s，%2$d 字节。</string>
+    <string name="report_uploaded_detail">诊断报告已发送到两个目标位置。</string>
+    <string name="report_upload_succeeded">成功</string>
+    <string name="report_upload_failed">失败</string>
+    <string name="report_upload_channels_detail">GitHub：%1$s\\n邮箱：%2$s\\n报告大小：%3$d 字节。</string>
+    <string name="report_upload_local_copy">本地副本已保留：\\n%1$s</string>
     <string name="saving_report">正在保存报告…</string>
     <string name="uploading_report">正在上传…</string>
     <string name="security">安全类型</string>

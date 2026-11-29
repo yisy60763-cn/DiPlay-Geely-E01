@@ -58,6 +58,9 @@ android {
             optimization {
                 enable = true
             }
+            // Allow the Android resource shrinker to remove resources not reachable from the app.
+            // Dynamic assets remain untouched; this is a resource-table shrink, not asset deletion.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

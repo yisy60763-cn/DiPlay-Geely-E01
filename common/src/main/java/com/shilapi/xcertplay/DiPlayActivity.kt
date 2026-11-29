@@ -3890,23 +3890,77 @@ class DiPlayActivity : ComponentActivity() {
                         if (upload.failures.isNotEmpty()) append("\n\n").append(upload.failures.joinToString("\n"))
                         if (!upload.complete) append("\n\n").append(getString(R.string.report_upload_local_copy, localPath))
                     }
-                    AlertDialog.Builder(this)
+                    val dialog = AlertDialog.Builder(this)
                         .setTitle(if (upload.complete) getString(R.string.report_uploaded) else getString(R.string.could_not_upload_the_report))
                         .setMessage(details)
                         .setPositiveButton(getString(R.string.done), null)
-                        .show()
+                    if (!upload.complete) {
+                        dialog.setNegativeButton(getString(R.string.retry)) { _, _ -> retrySavedReport(localPath) }
+                    }
+                    dialog.show()
                 } else {
-                    AlertDialog.Builder(this)
+                    val dialog = AlertDialog.Builder(this)
                         .setTitle(getString(R.string.could_not_upload_the_report))
                         .setMessage(
                             result.exceptionOrNull()?.message?.take(500).orEmpty() +
                                 "\n\n" + getString(R.string.report_upload_local_copy, localCopyPath.ifBlank { appContext.filesDir.absolutePath })
                         )
                         .setPositiveButton(getString(R.string.close), null)
-                        .show()
+                    if (localCopyPath.isNotBlank()) {
+                        dialog.setNegativeButton(getString(R.string.retry)) { _, _ -> retrySavedReport(localCopyPath) }
+                    }
+                    dialog.show()
                 }
             }
         }, "diplay-log-upload").start()
+    }
+
+    /** Retries the exact saved report; it does not rebuild or silently collect a new one. */
+    private fun retrySavedReport(path: String) {
+        if (uploadInProgress) return
+        val savedFile = java.io.File(path)
+        if (!savedFile.isFile) {
+            toast(getString(R.string.diagnostic_report_save_failed_body))
+            return
+        }
+        uploadInProgress = true
+        uploadButton?.apply { isEnabled = false; text = getString(R.string.uploading_report) }
+        val url = BuildConfig.SUPABASE_URL
+        val publishableKey = BuildConfig.SUPABASE_KEY
+        val anonJwt = BuildConfig.SUPABASE_ANON_JWT
+        Thread({
+            val result = runCatching {
+                val report = savedFile.readText(Charsets.UTF_8)
+                val upload = SupabaseLogUpload.post(url, publishableKey, anonJwt, savedFile.name, report)
+                if (upload.complete) savedFile.delete()
+                upload to report.toByteArray(Charsets.UTF_8).size
+            }
+            runOnUiThread {
+                uploadInProgress = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                uploadButton?.apply { isEnabled = true; text = getString(R.string.generate_and_upload_report) }
+                val dialog = AlertDialog.Builder(this)
+                    .setTitle(if (result.isSuccess && result.getOrThrow().first.complete) getString(R.string.report_uploaded) else getString(R.string.could_not_upload_the_report))
+                    .setMessage(
+                        if (result.isSuccess) {
+                            val (upload, bytes) = result.getOrThrow()
+                            getString(
+                                R.string.report_upload_channels_detail,
+                                if (upload.githubUploaded) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed),
+                                if (upload.emailSent) getString(R.string.report_upload_succeeded) else getString(R.string.report_upload_failed),
+                                bytes,
+                            ) + if (upload.failures.isEmpty()) "" else "\\n\\n" + upload.failures.joinToString("\\n")
+                        } else {
+                            result.exceptionOrNull()?.message?.take(500).orEmpty()
+                        }
+                    )
+                    .setPositiveButton(getString(R.string.done), null)
+                if (!result.isSuccess || !result.getOrThrow().first.complete) {
+                    dialog.setNegativeButton(getString(R.string.retry)) { _, _ -> retrySavedReport(path) }
+                }
+                dialog.show()
+            }
+        }, "diplay-log-upload-retry").start()
     }
 
     private fun showDiagnosticReport(report: String) {

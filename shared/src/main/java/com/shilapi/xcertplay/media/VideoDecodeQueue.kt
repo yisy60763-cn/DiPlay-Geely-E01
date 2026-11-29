@@ -41,12 +41,11 @@ internal class VideoDecodeQueue(
     @Synchronized fun offer(job: VideoJob) {
         if (job is VideoJob.Frame) {
             val frameBytes = job.nalus.size.toLong()
-            if (queuedFrames >= maxFrames || queuedBytes + frameBytes > maxBytes) {
+            // An oversized frame must invalidate references even when the queue was empty.
+            if (frameBytes > maxBytes || queuedFrames >= maxFrames || queuedBytes + frameBytes > maxBytes) {
                 discardFrames()
                 jobs.offer(VideoJob.Resync)
             }
-            // A single oversized frame cannot fit even after the queue is cleared. The Resync
-            // marker above is retained so the decoder abandons the current reference chain.
             if (frameBytes > maxBytes) return
             queuedFrames++
             queuedBytes += frameBytes

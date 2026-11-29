@@ -45,7 +45,8 @@ internal class VideoDecodeQueue(
                 discardFrames()
                 jobs.offer(VideoJob.Resync)
             }
-            // A single oversized frame is also a lost reference chain.
+            // A single oversized frame cannot fit even after the queue is cleared. The Resync
+            // marker above is retained so the decoder abandons the current reference chain.
             if (frameBytes > maxBytes) return
             queuedFrames++
             queuedBytes += frameBytes

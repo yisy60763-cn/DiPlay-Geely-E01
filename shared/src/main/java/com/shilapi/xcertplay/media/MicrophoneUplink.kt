@@ -25,7 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the first downlink audio packet and close it on stream teardown.
  */
 @android.annotation.SuppressLint("MissingPermission")
-internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeable {
+internal class MicrophoneUplink(
+    private val config: MicrophoneConfig,
+    private val report: (String) -> Unit = {},
+) : Closeable {
     private val running = AtomicBoolean(false)
     private val lifecycleLock = Any()
     private val firstPacketLogged = AtomicBoolean(false)
@@ -48,12 +51,15 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
             AndroidAudioFormat.ENCODING_PCM_16BIT,
         )
         if (minBuffer <= 0) {
-            DiagLog.w(TAG, "microphone unavailable rate=${config.sampleRate} channels=${config.channels}")
+            val message = "microphone minimum buffer unavailable result=$minBuffer " +
+                "type=${config.audioType} rate=${config.sampleRate} channels=${config.channels}"
+            DiagLog.w(TAG, message)
+            report("Microphone: $message")
             running.set(false)
             return@synchronized false
         }
 
-        val source = when (config.audioType) {
+        val source = when (config.audioType.lowercase()) {
             "telephony" -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
             "speechrecognition" -> MediaRecorder.AudioSource.VOICE_RECOGNITION
             else -> MediaRecorder.AudioSource.MIC
@@ -64,7 +70,9 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
             null
         }
         if (config.codec == AudioCodecKind.OPUS && nextEncoder == null) {
-            DiagLog.w(TAG, "microphone Opus encoder is unavailable")
+            val message = "microphone Opus encoder unavailable type=${config.audioType}"
+            DiagLog.w(TAG, message)
+            report("Microphone: $message")
             running.set(false)
             return false
         }
@@ -99,7 +107,10 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
             return false
         }
         if (nextRecorder.state != AudioRecord.STATE_INITIALIZED) {
-            DiagLog.w(TAG, "microphone recorder failed to initialize")
+            val message = "microphone recorder initialization failed state=${nextRecorder.state} " +
+                "source=$source rate=${config.sampleRate} channels=${config.channels}"
+            DiagLog.w(TAG, message)
+            report("Microphone: $message")
             nextRecorder.release()
             nextEncoder?.close()
             running.set(false)
@@ -113,6 +124,7 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
             }
         } catch (error: Exception) {
             DiagLog.e(TAG, "microphone socket creation failed", error)
+            report("Microphone: socket creation failed ${error.javaClass.simpleName}")
             nextRecorder.release()
             nextEncoder?.close()
             running.set(false)
@@ -137,6 +149,7 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
             true
         } catch (error: Exception) {
             DiagLog.e(TAG, "microphone recording failed", error)
+            report("Microphone: recording start failed ${error.javaClass.simpleName}")
             release()
             false
         }
@@ -155,7 +168,11 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
                     recorder.read(readBuffer, 0, readBuffer.size)
                 }
                 if (count < 0) {
-                    if (running.get()) DiagLog.e(TAG, "microphone read failed code=$count")
+                    if (running.get()) {
+                        val message = "microphone read failed code=$count type=${config.audioType}"
+                        DiagLog.e(TAG, message)
+                        report("Microphone: $message")
+                    }
                     return
                 }
                 if (count == 0) {
@@ -174,7 +191,10 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
                 }
             }
         } catch (error: Exception) {
-            if (running.get()) DiagLog.e(TAG, "microphone capture failed", error)
+            if (running.get()) {
+                DiagLog.e(TAG, "microphone capture failed", error)
+                report("Microphone: capture failed ${error.javaClass.simpleName}")
+            }
         } finally {
             running.set(false)
             release()
@@ -219,6 +239,7 @@ internal class MicrophoneUplink(private val config: MicrophoneConfig) : Closeabl
                         "head=${packet.copyOf(minOf(packet.size, 16)).toHexString()} " +
                         "port=${config.port}",
                 )
+                report("Microphone: first uplink packet sent bytes=${packet.size} type=${config.audioType}")
             }
         } catch (error: Exception) {
             if (running.get()) throw error

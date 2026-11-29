@@ -99,9 +99,9 @@ internal class VideoStats(
             maxTouchLatencyNs = 0L
             Triple(s, sum, max)
         }
-        if (rcv == 0 && tSamples == 0) { windowStartNs = now; return null }
         val rnd = rendered.getAndSet(0)
         val rec = recoveries.getAndSet(0)
+        if (rcv == 0 && rnd == 0 && rec == 0 && tSamples == 0) { windowStartNs = now; return null }
         val b = bytes.getAndSet(0L)
         val maxGap = maxArrivalGapNs.getAndSet(0L)
         val (rSamples, rLatencySum, maxRender) = synchronized(renderLock) {

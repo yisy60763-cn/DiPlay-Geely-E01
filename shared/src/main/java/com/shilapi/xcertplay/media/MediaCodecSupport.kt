@@ -12,14 +12,21 @@ import java.nio.ByteBuffer
 object MediaCodecSupport {
     private val START_CODE = byteArrayOf(0x00, 0x00, 0x00, 0x01)
 
-    /** Splits an AVCDecoderConfigurationRecord into raw first SPS and first PPS. */
+    /** Splits a complete AVCDecoderConfigurationRecord into its first SPS and PPS. */
     fun avcParameterSets(codecData: ByteArray): Pair<ByteArray, ByteArray> {
-        if (codecData.size < 7) return emptySet()
-        var cursor = 6
-        val sps = readParameterSets(codecData, cursor, codecData[5].toInt() and 0x1f)
-        cursor += sps.sumOf { it.size + 2 }
+        if (codecData.size < 7 || codecData[0].toInt() != 1) return emptySet()
+
+        val spsCount = codecData[5].toInt() and 0x1f
+        if (spsCount == 0) return emptySet()
+        val spsResult = readParameterSetsStrict(codecData, 6, spsCount) ?: return emptySet()
+        val sps = spsResult.first
+        var cursor = spsResult.second
         if (cursor >= codecData.size) return emptySet()
-        val pps = readParameterSets(codecData, cursor + 1, codecData[cursor].toInt() and 0xff)
+
+        val ppsCount = codecData[cursor++].toInt() and 0xff
+        if (ppsCount == 0) return emptySet()
+        val ppsResult = readParameterSetsStrict(codecData, cursor, ppsCount) ?: return emptySet()
+        val pps = ppsResult.first
         return (sps.firstOrNull() ?: ByteArray(0)) to (pps.firstOrNull() ?: ByteArray(0))
     }
 
@@ -231,19 +238,23 @@ object MediaCodecSupport {
 
     private fun emptySet(): Pair<ByteArray, ByteArray> = ByteArray(0) to ByteArray(0)
 
-    private fun readParameterSets(source: ByteArray, offset: Int, count: Int): List<ByteArray> {
+    /** Returns all declared parameter sets and the first byte after them, or null if truncated. */
+    private fun readParameterSetsStrict(
+        source: ByteArray,
+        offset: Int,
+        count: Int,
+    ): Pair<List<ByteArray>, Int>? {
         val sets = ArrayList<ByteArray>(count)
         var cursor = offset
-        var index = 0
-        while (index < count && cursor + 2 <= source.size) {
-            index++
+        repeat(count) {
+            if (cursor > source.size - 2) return null
             val length = readU16Be(source, cursor)
             cursor += 2
-            if (cursor + length > source.size) break
+            if (length == 0 || length > source.size - cursor) return null
             sets.add(source.copyOfRange(cursor, cursor + length))
             cursor += length
         }
-        return sets
+        return sets to cursor
     }
 
     private fun readU16Be(source: ByteArray, offset: Int): Int =

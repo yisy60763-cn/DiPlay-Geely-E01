@@ -13,6 +13,13 @@ class MediaAudioBufferTest {
     }
 
     @Test
+    fun `media audio type matching ignores case`() {
+        val expected = MediaAudioBuffer.plan("media", 48_000, 2, 7_680, mediaMillis = 500)
+        assertEquals(expected, MediaAudioBuffer.plan("MEDIA", 48_000, 2, 7_680, mediaMillis = 500))
+        assertEquals(expected, MediaAudioBuffer.plan("Media", 48_000, 2, 7_680, mediaMillis = 500))
+    }
+
+    @Test
     fun `wireless music buffers chosen start delay with 1400ms track capacity`() {
         // 48 kHz stereo 16-bit = 192 000 bytes/s.
         // For wireless, 500ms start (96_000) + 900ms headroom = 1400ms capacity (268_800 bytes)

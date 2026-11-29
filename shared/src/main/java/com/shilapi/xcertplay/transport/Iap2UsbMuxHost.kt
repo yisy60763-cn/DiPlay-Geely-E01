@@ -284,7 +284,6 @@ class Iap2UsbMuxHost private constructor(
         private const val CONNECT_TIMEOUT_MILLIS = 5_000L
         private const val WRITE_TIMEOUT_MILLIS = 2_000
         private const val CLOSE_JOIN_MARGIN_MILLIS = 100L
-        private const val NANOS_PER_MILLISECOND = 1_000_000L
 
         /** Performs the USBMUX v2 handshake and starts the framed reader. */
         fun open(

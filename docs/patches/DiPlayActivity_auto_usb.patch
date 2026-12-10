@@ -1,0 +1,65 @@
+--- a/common/src/main/java/com/shilapi/xcertplay/DiPlayActivity.kt
++++ b/common/src/main/java/com/shilapi/xcertplay/DiPlayActivity.kt
+@@ -333,6 +333,7 @@
+         navigationStreamType = AirPlayPersistence.loadNavigationStreamType(this)
+         loadConnectionSettings()
+         render()
++        maybeAutoConnectUsb(intent)
+         openOntoRunningFirmwareOperation()
+         startVendorHopInBackground()
+         wakeCarHotspotInBackground()
+@@ -415,6 +416,7 @@
+                 activeSettingsTab = SettingsTab.CONNECTION
+             }
+             render()
++            maybeAutoConnectUsb(intent)
+         }
+     }
+     override fun onSaveInstanceState(outState: Bundle) {
+@@ -2689,6 +2691,33 @@
+         })
+     }
+ 
++    /**
++     * If this launch came from plugging in an Apple USB device (or an explicit auto-USB extra),
++     * start the wired CarPlay path once the UI is up. Identity must already be present; otherwise
++     * the existing setupError toast path handles it.
++     */
++    private fun maybeAutoConnectUsb(fromIntent: Intent) {
++        val fromUsbAttach = fromIntent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED
++        val fromExtra = fromIntent.getBooleanExtra(EXTRA_AUTO_USB_CONNECT, false)
++        if (!fromUsbAttach && !fromExtra) return
++        if (setupError != null) {
++            toast(setupError!!)
++            return
++        }
++        if (UsableConnection.USB !in connectionReport().usable) {
++            toast(getString(R.string.connect_with_usb))
++            return
++        }
++        if (CarPlayBackgroundSession.hasSession()) return
++        // Defer one frame so the home page and permission services are registered.
++        handler.post {
++            if (isFinishing) return@post
++            if (Build.VERSION.SDK_INT >= 17 && isDestroyed) return@post
++            if (CarPlayBackgroundSession.hasSession()) return@post
++            connect(wireless = false)
++        }
++    }
++
+     private fun connect(wireless: Boolean) {
+         // A session must not start while the hop is changing the head unit: it would be built on a
+         // socket that is about to move, and the operation would unwind underneath it. Checked before
+@@ -4255,6 +4284,12 @@
+         const val EXTRA_OPEN_SETTINGS_DRAWER = "open_settings_drawer"
+ 
+         /**
++         * When true (or when launched by USB_DEVICE_ATTACHED), start a wired CarPlay session
++         * after the home page is ready — no button press required.
++         */
++        const val EXTRA_AUTO_USB_CONNECT = "auto_usb_connect"
++
++        /**
+          * The width at which a page is given two columns instead of one.
+          *
+          * A 1920 px head unit at 160 dpi is 1200 dp, so this is what "wide" means here; a head unit

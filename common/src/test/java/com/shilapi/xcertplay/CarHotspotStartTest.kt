@@ -25,9 +25,13 @@ import org.robolectric.shadows.ShadowLog
 @Config(sdk = [28], qualifiers = "en")
 class CarHotspotStartTest {
     @Test fun openingTheAppWithTheSwitchOnAsksForTheCarsHotspot() {
+        val context = RuntimeEnvironment.getApplication()
+        // The test name promises this setting is on; the production default is intentionally off.
+        AirPlayPersistence.saveAutoCarHotspot(context, true)
+
         Robolectric.buildActivity(
             DiPlayActivity::class.java,
-            Intent(RuntimeEnvironment.getApplication(), DiPlayActivity::class.java),
+            Intent(context, DiPlayActivity::class.java),
         ).setup().get()
 
         assertTrue("the attempt is made and written down", hotspotAttemptWasLogged())

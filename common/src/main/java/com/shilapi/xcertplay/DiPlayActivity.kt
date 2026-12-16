@@ -293,8 +293,8 @@ class DiPlayActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val autoConnectUsb = isAppleUsbAttach(intent)
         super.onCreate(savedInstanceState)
+        val autoConnectUsb = isAppleUsbAttach(intent)
         DiagCrashHandler.install(this)
         VehicleGovernance.diagnosticLogger = { tag, msg -> DiagLog.i(tag, msg) }
         languagePreferenceAtCreate = AppLocale.preference(this)

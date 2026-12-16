@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAudioTrack
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], manifest = Config.NONE)
@@ -38,16 +39,25 @@ class AudioRendererSilenceLoopTest {
         return rtp
     }
 
+    private fun awaitCondition(timeoutMs: Long, condition: () -> Boolean): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            if (condition()) return true
+            Thread.sleep(10)
+        }
+        return condition()
+    }
+
     @Test
     fun packetStarvationMaintainsAudioTrackPlayingAndWritesSilence() {
         ShadowAudioTrack.resetTest()
         ShadowAudioTrack.setMinBufferSize(4096)
 
         val writtenBuffers = Collections.synchronizedList(mutableListOf<ByteArray>())
-        var activeTrack: AudioTrack? = null
+        val activeTrack = AtomicReference<AudioTrack?>()
 
         ShadowAudioTrack.addAudioDataListener { track, bytes, _ ->
-            activeTrack = track
+            activeTrack.set(track)
             writtenBuffers.add(bytes.copyOf())
         }
 
@@ -63,15 +73,22 @@ class AudioRendererSilenceLoopTest {
                 sink.onAudioRtp(96, lpcmFormat(), rtpPacket(loudPcm), sample = seq * 480)
             }
 
-            // 等待工作线程处理并起播
-            Thread.sleep(150)
+            // Each queued packet is consumed by the worker in its own poll cycle. Do not assume
+            // that a fixed 150ms is enough for the 60-packet wireless startup gate.
+            assertTrue("AudioTrack 必须收到真实音频并开始播放", awaitCondition(5_000) {
+                activeTrack.get() != null && synchronized(writtenBuffers) {
+                    writtenBuffers.any { buf -> buf.any { it != 0.toByte() } }
+                }
+            })
 
-            val track = activeTrack
-            assertTrue("AudioTrack 必须已经创建并开始播放", track != null)
-            assertEquals("起播后必须处于 PLAYSTATE_PLAYING", AudioTrack.PLAYSTATE_PLAYING, track!!.playState)
+            val track = activeTrack.get()!!
 
-            // 2. 模拟断流：停止发送 RTP 包，等待音频线程消费完毕进入 Silence Loop
-            Thread.sleep(200)
+            // 2. 模拟断流：等待队列耗尽并进入 Silence Loop，而不是依赖固定睡眠时长。
+            assertTrue("断流后必须进入静音填缝", awaitCondition(5_000) {
+                synchronized(writtenBuffers) {
+                    writtenBuffers.any { buf -> buf.isNotEmpty() && buf.all { it == 0.toByte() } }
+                }
+            })
 
             // 断言：处于断包期间，AudioTrack 仍保持 PLAYING 状态，绝不调用 pause()！
             assertEquals("断流期间 AudioTrack 绝不能 pause，必须维持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
@@ -87,26 +104,26 @@ class AudioRendererSilenceLoopTest {
             repeat(5) { seq ->
                 sink.onAudioRtp(96, lpcmFormat(), rtpPacket(loudPcm), sample = (65 + seq) * 480)
             }
-            Thread.sleep(100)
+            assertTrue("蓄水期间必须持续写入静音", awaitCondition(2_000) {
+                synchronized(writtenBuffers) {
+                    writtenBuffers.any { buf -> buf.isNotEmpty() && buf.all { it == 0.toByte() } }
+                }
+            })
 
             assertEquals("蓄水期间 AudioTrack 依然维持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
-            val bufferingZeroWrites = synchronized(writtenBuffers) {
-                writtenBuffers.filter { buf -> buf.isNotEmpty() && buf.all { it == 0.toByte() } }
-            }
-            assertTrue("蓄水期间队列非空但门控未开，必须持续写入静音掩护声卡", bufferingZeroWrites.isNotEmpty())
 
             // 4. 继续注入剩余数据包直至蓄满 60 包 (5 + 60 = 65 >= 60 门限)，触发开闸起播
             writtenBuffers.clear()
             repeat(60) { seq ->
                 sink.onAudioRtp(96, lpcmFormat(), rtpPacket(loudPcm), sample = (70 + seq) * 480)
             }
-            Thread.sleep(150)
+            assertTrue("恢复后必须继续写入真实声音", awaitCondition(5_000) {
+                synchronized(writtenBuffers) {
+                    writtenBuffers.any { buf -> buf.any { it != 0.toByte() } }
+                }
+            })
 
             assertEquals("恢复后 AudioTrack 依然保持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
-            val resumedWrites = synchronized(writtenBuffers) {
-                writtenBuffers.filter { buf -> buf.any { it != 0.toByte() } }
-            }
-            assertTrue("恢复后必须能继续写入真实声音", resumedWrites.isNotEmpty())
 
         } finally {
             sink.onAudioStopped(96)

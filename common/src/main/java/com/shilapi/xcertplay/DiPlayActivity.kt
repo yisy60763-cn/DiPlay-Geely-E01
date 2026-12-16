@@ -16,6 +16,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -292,6 +293,7 @@ class DiPlayActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val autoConnectUsb = isAppleUsbAttach(intent)
         super.onCreate(savedInstanceState)
         DiagCrashHandler.install(this)
         VehicleGovernance.diagnosticLogger = { tag, msg -> DiagLog.i(tag, msg) }
@@ -362,6 +364,7 @@ class DiPlayActivity : ComponentActivity() {
         })
         PerfTrace.mark("startup", "startup/create-done")
         reportFirstDraw()
+        if (autoConnectUsb) scheduleUsbAutoConnect()
     }
 
     /**
@@ -395,6 +398,10 @@ class DiPlayActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent)
+        if (isAppleUsbAttach(intent)) {
+            scheduleUsbAutoConnect()
+            return
+        }
         // A second tap on the app icon arrives here carrying the launcher's intent, which names no
         // page — so the default would take the driver off the firmware page while a script is writing
         // to `/system`, and the back key would stop being swallowed with it. The watch would put them
@@ -2925,6 +2932,34 @@ class DiPlayActivity : ComponentActivity() {
         WirelessHotspotMode.MANUAL -> getString(R.string.hotspot_mode_manual_desc)
         WirelessHotspotMode.EXISTING_WIFI -> getString(R.string.hotspot_mode_existing_wifi_desc)
         WirelessHotspotMode.LOCAL_ONLY_HOTSPOT -> getString(R.string.hotspot_hint_local)
+    }
+
+    private fun isAppleUsbAttach(intent: Intent): Boolean {
+        if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return false
+        val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+        }
+        return device?.vendorId == 0x05AC
+    }
+
+    /**
+     * The manifest USB filter is restricted to Apple's vendor ID. Delay the connection slightly so
+     * the activity has completed its first layout before the projection host takes the screen.
+     * USB permission is still requested by the transport layer; this never bypasses Android's prompt.
+     */
+    private fun scheduleUsbAutoConnect() {
+        handler.postDelayed({
+            if (isFinishing || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed)) return@postDelayed
+            if (CarPlayBackgroundSession.hasSession()) {
+                DiagLog.i("DiPlay-USB", "Apple USB attached; an existing CarPlay session is already active")
+                return@postDelayed
+            }
+            DiagLog.i("DiPlay-USB", "Apple USB attached; starting wired CarPlay")
+            connect(false)
+        }, 350L)
     }
 
     private fun openProjection() {

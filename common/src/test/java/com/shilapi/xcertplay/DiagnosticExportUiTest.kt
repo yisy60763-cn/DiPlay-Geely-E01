@@ -39,6 +39,9 @@ class DiagnosticExportUiTest {
      */
     @Test fun theHeaderCarriesTheTimingBlock() {
         val activity = Robolectric.buildActivity(DiPlayActivity::class.java).setup().get()
+        // Activity startup and its first scheduled tick are production measurements, not test input.
+        // Clear them after setup so this percentile assertion has exactly the two samples below.
+        PerfTrace.reset()
         PerfTrace.record("ui/tick", 3, warnAboveMs = 8)
         PerfTrace.record("ui/tick", 12, warnAboveMs = 8)
         PerfTrace.mark("startup", "startup/first-draw")

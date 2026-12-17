@@ -26,7 +26,8 @@ import org.robolectric.shadows.ShadowLog
 class CarHotspotStartTest {
     @Test fun openingTheAppWithTheSwitchOnAsksForTheCarsHotspot() {
         val context = RuntimeEnvironment.getApplication()
-        // The test name promises this setting is on; the production default is intentionally off.
+        // Make the startup target explicit rather than relying on the default transport preference.
+        AirPlayPersistence.saveWirelessEnabled(context, true)
         AirPlayPersistence.saveAutoCarHotspot(context, true)
 
         Robolectric.buildActivity(
@@ -34,7 +35,7 @@ class CarHotspotStartTest {
             Intent(context, DiPlayActivity::class.java),
         ).setup().get()
 
-        assertTrue("the attempt is made and written down", hotspotAttemptWasLogged())
+        assertTrue("the startup decision is written down, including an already-matching radio", hotspotAttemptWasLogged())
     }
 
     /** The controller is polled off the main thread, so the line arrives after `setup` returns. */

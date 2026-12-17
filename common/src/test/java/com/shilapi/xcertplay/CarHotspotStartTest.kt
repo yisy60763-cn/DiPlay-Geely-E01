@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
 /**
- * Opening the app with the switch on actually reaches the hotspot controller.
+ * Opening the app records its hotspot-sync decision, without requiring a radio operation.
  *
  * The decision itself — that the switch is off by default and only means anything for the car's own
  * hotspot — is [CarHotspotAutoStartTest]. What this pins is the half a decision cannot show: that the
@@ -24,13 +24,18 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "en")
 class CarHotspotStartTest {
-    @Test fun openingTheAppWithTheSwitchOnAsksForTheCarsHotspot() {
+    @Test fun openingTheAppWithTheSwitchOnRecordsTheHotspotSyncDecision() {
+        val context = RuntimeEnvironment.getApplication()
+        // Make the startup target explicit rather than relying on the default transport preference.
+        AirPlayPersistence.saveWirelessEnabled(context, true)
+        AirPlayPersistence.saveAutoCarHotspot(context, true)
+
         Robolectric.buildActivity(
             DiPlayActivity::class.java,
-            Intent(RuntimeEnvironment.getApplication(), DiPlayActivity::class.java),
+            Intent(context, DiPlayActivity::class.java),
         ).setup().get()
 
-        assertTrue("the attempt is made and written down", hotspotAttemptWasLogged())
+        assertTrue("the startup hotspot-sync decision is recorded", hotspotAttemptWasLogged())
     }
 
     /** The controller is polled off the main thread, so the line arrives after `setup` returns. */

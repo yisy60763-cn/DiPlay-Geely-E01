@@ -2070,7 +2070,17 @@ class DiPlayActivity : ComponentActivity() {
     @Volatile private var connectAfterSync = false
 
     private fun requestWirelessSync(reason: WirelessSyncReason) {
-        if (sessionBlocksRadioChange(CarPlayBackgroundSession.hasSession())) return
+        // Record the cold-start decision before any guard can return. This is diagnostic only:
+        // an active projection still prevents radio changes, and no hotspot operation is forced.
+        if (reason == WirelessSyncReason.APP_START) {
+            DiagLog.i(TAG_CAR_HOTSPOT, "app-start hotspot sync requested")
+        }
+        if (sessionBlocksRadioChange(CarPlayBackgroundSession.hasSession())) {
+            if (reason == WirelessSyncReason.APP_START) {
+                DiagLog.i(TAG_CAR_HOTSPOT, "app-start hotspot sync skipped: active session")
+            }
+            return
+        }
         val wirelessEnabled = AirPlayPersistence.loadWirelessEnabled(applicationContext)
         val mode = AirPlayPersistence.loadWirelessHotspotMode(applicationContext)
         val target = wirelessRadioTarget(wirelessEnabled, mode)

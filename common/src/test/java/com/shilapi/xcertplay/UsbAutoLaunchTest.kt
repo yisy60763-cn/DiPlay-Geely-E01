@@ -3,6 +3,8 @@ package com.shilapi.xcertplay
 import android.content.Context
 import android.content.Intent
 import android.hardware.usb.UsbManager
+import com.shilapi.xcertplay.host.R
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,8 +35,27 @@ class UsbAutoLaunchTest {
             .map { it.activityInfo.name }
 
         assertTrue(
-            "Apple USB attach must be able to launch DiPlayActivity; claimed by $claimed",
+            "USB attach must be able to launch DiPlayActivity; claimed by $claimed",
             claimed.contains(DiPlayActivity::class.java.name),
         )
+
+        // The action alone is not enough: the manifest resource is the filter Android uses to
+        // offer this activity for a physical USB device. Keep the scope to Apple's VID (0x05AC).
+        val filter = context.resources.getXml(R.xml.usb_device_filter)
+        try {
+            var event = filter.next()
+            while (event != org.xmlpull.v1.XmlPullParser.START_TAG &&
+                event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT
+            ) event = filter.next()
+            assertEquals("resources", filter.name)
+            event = filter.next()
+            while (event != org.xmlpull.v1.XmlPullParser.START_TAG &&
+                event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT
+            ) event = filter.next()
+            assertEquals("usb-device", filter.name)
+            assertEquals(0x05AC, filter.getAttributeIntValue(null, "vendor-id", -1))
+        } finally {
+            filter.close()
+        }
     }
 }

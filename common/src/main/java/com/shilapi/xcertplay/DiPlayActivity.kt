@@ -259,7 +259,7 @@ class DiPlayActivity : ComponentActivity() {
      * whether or not the user asked for anything.
      */
     private val usbTopology = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = onUsbTopologyChanged()
+        override fun onReceive(context: Context, intent: Intent) = onUsbTopologyChanged(intent)
     }
 
     /**
@@ -445,7 +445,8 @@ class DiPlayActivity : ComponentActivity() {
         registerUsbTopology()
         registerMediaMount()
         // Back from the car settings: refresh the car hotspot reminder on the home page.
-        // Opening the app never starts a connection. Wireless or USB is chosen on the connect button.
+        // A USB attach event received while this Activity is visible is handled by usbTopology;
+        // an attach that launched the Activity is handled from its launch intent in onCreate.
         if (initialLaunch) initialLaunch = false
         else render()
         requestWirelessSync(WirelessSyncReason.RESUME)
@@ -2947,32 +2948,48 @@ class DiPlayActivity : ComponentActivity() {
         WirelessHotspotMode.LOCAL_ONLY_HOTSPOT -> getString(R.string.hotspot_hint_local)
     }
 
-    private fun isAppleUsbAttach(intent: Intent): Boolean {
-        if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return false
-        val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun appleUsbDevice(intent: Intent): UsbDevice? {
+        if (intent.action != UsbManager.ACTION_USB_DEVICE_ATTACHED &&
+            intent.action != UsbManager.ACTION_USB_DEVICE_DETACHED
+        ) return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
         } else {
             @Suppress("DEPRECATION")
             intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
         }
-        return device?.vendorId == 0x05AC
     }
+
+    private fun isAppleUsbAttach(intent: Intent): Boolean =
+        intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && appleUsbDevice(intent)?.vendorId == 0x05AC
+
+    private fun isAppleUsbDeviceEvent(intent: Intent): Boolean =
+        appleUsbDevice(intent)?.vendorId == 0x05AC
 
     /**
      * The manifest USB filter is restricted to Apple's vendor ID. Delay the connection slightly so
      * the activity has completed its first layout before the projection host takes the screen.
      * USB permission is still requested by the transport layer; this never bypasses Android's prompt.
      */
+    private var usbAutoConnectPending = false
+    private var usbAutoConnectRunnable: Runnable? = null
+
     private fun scheduleUsbAutoConnect() {
-        handler.postDelayed({
-            if (isFinishing || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed)) return@postDelayed
+        if (usbAutoConnectPending) return
+        usbAutoConnectPending = true
+        val task = Runnable {
+            usbAutoConnectPending = false
+            usbAutoConnectRunnable = null
+            if (isFinishing || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed)) return@Runnable
             if (CarPlayBackgroundSession.hasSession()) {
                 DiagLog.i("DiPlay-USB", "Apple USB attached; an existing CarPlay session is already active")
-                return@postDelayed
+                return@Runnable
             }
             DiagLog.i("DiPlay-USB", "Apple USB attached; starting wired CarPlay")
             connect(false)
-        }, 350L)
+        }
+        usbAutoConnectRunnable = task
+        handler.postDelayed(task, 350L)
     }
 
     private fun openProjection() {
@@ -3160,7 +3177,17 @@ class DiPlayActivity : ComponentActivity() {
      * Plugging the adapter in puts its step line on the page; pulling it out takes the line away. Only a change
      * of presence redraws, so this cannot become the redraw loop the per-second bus read used to be.
      */
-    private fun onUsbTopologyChanged() {
+    private fun onUsbTopologyChanged(intent: Intent) {
+        if (isAppleUsbDeviceEvent(intent)) {
+            if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {
+                scheduleUsbAutoConnect()
+            } else if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
+                usbAutoConnectRunnable?.let(handler::removeCallbacks)
+                usbAutoConnectRunnable = null
+                usbAutoConnectPending = false
+                DiagLog.i("DiPlay-USB", "Apple USB detached; cancelled pending auto-connect")
+            }
+        }
         if (!externalBluetoothSelected()) return
         val plugged = AdapterRoutes.active?.present(this) == true
         if (plugged == adapterPluggedSeen) return

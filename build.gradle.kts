@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -24,9 +26,19 @@ retiredEnvironmentVariables.forEach { (variable, property) ->
 
 // -PcloudLogs is retired the same way and for the same reason, one step further in: the log-upload
 // key is an experimental feature now, and -Pexperimental is what decides whether a package carries
-// any of them. A caller still passing the old name would get an official package while believing it
-// asked for a local one, and the build would look like it worked — exactly the surprise the
-// environment-variable check above is here to stop.
+// any of them. A caller still passing the old name would get an official package while believing
+// it asked for a local one, and the build would look like it worked — exactly the surprise one
+// step further away, where it is harder to find.
 check(!gradle.startParameter.projectProperties.containsKey("cloudLogs")) {
     "-PcloudLogs is no longer read. Pass -Pexperimental=on|off instead."
+}
+
+// Robolectric downloads Android runtime jars separately from Gradle's dependency resolution.
+// Its default repo1.maven.org endpoint returned HTTP 429 in CI, making unrelated Robolectric
+// tests fail before their test code could run. Use the canonical Maven Central endpoint instead.
+allprojects {
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.id", "central")
+        systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    }
 }

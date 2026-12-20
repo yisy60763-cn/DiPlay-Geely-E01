@@ -40,8 +40,8 @@ hop_dir=${DIPLAY_VENDOR_HOP_DIR:-}
 [ -f "$auth_dir/offline-mfi/identity.pk8" ] || {
     echo "package-geely: $auth_dir/offline-mfi/identity.pk8 is missing" >&2; exit 1; }
 # A vendor hop is optional. Without it the CAR route uses AndroidIap2BluetoothLink and the
-# head unit's own Android Bluetooth stack. Explicit accessory identity and release signing material
-# remain required; this script does not create or source either one.
+# head unit's own Android Bluetooth stack. The explicit accessory identity and release signing
+# material remain required; this script does not create or source either one.
 
 # Gradle refuses a stale one of these outright, and that refusal is what makes translating here the
 # only way in. This script's own copies are taken above and are not passed on. DIPLAY_CLOUD_LOGS and

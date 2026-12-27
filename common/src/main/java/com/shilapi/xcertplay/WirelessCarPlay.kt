@@ -1,12 +1,15 @@
 package com.shilapi.xcertplay
 
 /**
- * Wireless CarPlay stays available on every head unit, including the Geely E01 (FS11GQJ).
+ * Wired-only build for the Geely E01: wireless CarPlay is not offered.
  *
- * Which of those paths this head unit can run is [DeviceConnectionSupport]. The E01 keeps the
- * wireless entry, which is the car hotspot or the network the car is already on.
+ * Plugging an iPhone into a data USB port opens [DiPlayActivity] through the
+ * `USB_DEVICE_ATTACHED` filter (Apple vendor id 1452) and starts the wired
+ * session automatically. Wireless entry points are gated in
+ * [DiPlayActivity.connect] and the wireless radio sync is a no-op, so no
+ * hotspot/Bluetooth hop is touched on this head unit.
  */
 object WirelessCarPlay {
     val uiOffered: Boolean
-        get() = true
+        get() = false
 }

@@ -16,6 +16,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -186,6 +187,7 @@ class DiPlayActivity : ComponentActivity() {
     private var carLifeInProgress = false
     private var bluetoothRestartInProgress = false
     private var initialLaunch = true
+    private var lastAutoUsbDeviceId = -1
     private var notificationTransport = true
     private var exportInProgress = false
     private var browseGeneration = 0
@@ -395,6 +397,7 @@ class DiPlayActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent)
+        maybeAutoConnectUsb(intent)
         // A second tap on the app icon arrives here carrying the launcher's intent, which names no
         // page — so the default would take the driver off the firmware page while a script is writing
         // to `/system`, and the back key would stop being swallowed with it. The watch would put them
@@ -438,7 +441,8 @@ class DiPlayActivity : ComponentActivity() {
         registerUsbTopology()
         registerMediaMount()
         // Back from the car settings: refresh the car hotspot reminder on the home page.
-        // Opening the app never starts a connection. Wireless or USB is chosen on the connect button.
+        // Wired-only: an Apple USB attach intent starts the wired session; a plain launch does not.
+        maybeAutoConnectUsb(intent)
         if (initialLaunch) initialLaunch = false
         else render()
         requestWirelessSync(WirelessSyncReason.RESUME)
@@ -2063,6 +2067,8 @@ class DiPlayActivity : ComponentActivity() {
     @Volatile private var connectAfterSync = false
 
     private fun requestWirelessSync(reason: WirelessSyncReason) {
+        // Wired-only E01 build: never touch the hotspot/radio for wireless CarPlay.
+        if (!WirelessCarPlay.uiOffered) return
         if (sessionBlocksRadioChange(CarPlayBackgroundSession.hasSession())) return
         val wirelessEnabled = AirPlayPersistence.loadWirelessEnabled(applicationContext)
         val mode = AirPlayPersistence.loadWirelessHotspotMode(applicationContext)
@@ -2689,7 +2695,29 @@ class DiPlayActivity : ComponentActivity() {
         })
     }
 
+    /**
+     * Plug-and-play wired CarPlay: the manifest filter only matches Apple vendor id 1452, and
+     * this re-checks the device from the intent before starting. The system USB permission
+     * prompt, when Android shows one, stays in the transport layer and is not bypassed.
+     * De-duplicated by device id so onCreate/onResume/onNewIntent cannot start it twice.
+     */
+    private fun maybeAutoConnectUsb(attachIntent: Intent?) {
+        if (attachIntent?.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
+        @Suppress("DEPRECATION")
+        val device = attachIntent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE) ?: return
+        if (device.vendorId != APPLE_USB_VENDOR_ID) return
+        if (device.deviceId == lastAutoUsbDeviceId) return
+        lastAutoUsbDeviceId = device.deviceId
+        handler.postDelayed({ if (!isFinishing) connect(false) }, AUTO_USB_CONNECT_DELAY_MILLIS)
+    }
+
     private fun connect(wireless: Boolean) {
+        // Wired-only E01 build: every entry point (including a saved wireless preference
+        // from an older build) is funnelled onto the USB route.
+        if (wireless && !WirelessCarPlay.uiOffered) {
+            connect(false)
+            return
+        }
         // A session must not start while the hop is changing the head unit: it would be built on a
         // socket that is about to move, and the operation would unwind underneath it. Checked before
         // anything else, because none of the gaps below are the reason to refuse this time.
@@ -4244,6 +4272,8 @@ class DiPlayActivity : ComponentActivity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     companion object {
         const val EXTRA_SETTINGS_TAB = "settings_tab"
+        private const val APPLE_USB_VENDOR_ID = 1452
+        private const val AUTO_USB_CONNECT_DELAY_MILLIS = 600L
         private const val KEY_SETTINGS_TAB = "key_settings_tab"
 
         /**

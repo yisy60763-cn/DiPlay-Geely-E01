@@ -85,7 +85,7 @@ class QuickWidgetsView(
         }
         wireless.addView(TextView(context).apply {
             text = context.getString(R.string.wireless_carplay)
-            textSize = 14f
+            textSize = 22f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.textMain)
         })
@@ -112,17 +112,17 @@ class QuickWidgetsView(
         wifiTab = tab(context.getString(R.string.same_wifi_network)) {
             if (currentMode != WirelessHotspotMode.EXISTING_WIFI) onModeSwitch(WirelessHotspotMode.EXISTING_WIFI)
         }
-        segment.addView(hotspotTab, LayoutParams(0, dp(44), 1f))
-        if (sameWifiOffered) segment.addView(wifiTab, LayoutParams(0, dp(44), 1f))
+        segment.addView(hotspotTab, LayoutParams(0, dp(56), 1f))
+        if (sameWifiOffered) segment.addView(wifiTab, LayoutParams(0, dp(56), 1f))
         wireless.addView(segment, LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
         hotspotEdit = smallButton("") { onEditHotspotPass() }
         hotspotRow = row().apply {
             addView(
                 smallButton(context.getString(R.string.open_car_hotspot_settings), onOpenHotspotSettings),
-                LayoutParams(0, dp(46), 1f),
+                LayoutParams(0, dp(56), 1f),
             )
-            addView(hotspotEdit, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(8) })
+            addView(hotspotEdit, LayoutParams(0, dp(56), 1f).apply { marginStart = dp(8) })
         }
         wireless.addView(hotspotRow, LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
@@ -130,9 +130,9 @@ class QuickWidgetsView(
         wifiRow = row().apply {
             addView(
                 smallButton(context.getString(R.string.open_car_wi_fi_settings), onOpenWifiSettings),
-                LayoutParams(0, dp(46), 1f),
+                LayoutParams(0, dp(56), 1f),
             )
-            addView(wifiEdit, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(8) })
+            addView(wifiEdit, LayoutParams(0, dp(56), 1f).apply { marginStart = dp(8) })
         }
         if (sameWifiOffered) wireless.addView(wifiRow, LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
@@ -149,7 +149,7 @@ class QuickWidgetsView(
         audioHeader.addView(
             TextView(context).apply {
                 text = context.getString(R.string.audio_routing)
-                textSize = 14f
+                textSize = 22f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(palette.textMain)
             },
@@ -157,7 +157,7 @@ class QuickWidgetsView(
         )
         // The channel actually saved, read from storage — never a stand-in value.
         audioValue = TextView(context).apply {
-            textSize = 12f
+            textSize = 20f
             setTextColor(palette.accent)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
@@ -165,7 +165,7 @@ class QuickWidgetsView(
         audio.addView(audioHeader)
         audio.addView(
             smallButton(context.getString(R.string.navigation_stream_type), onAudioSelect),
-            LayoutParams(-1, dp(46)).apply { topMargin = dp(12) },
+            LayoutParams(-1, dp(56)).apply { topMargin = dp(12) },
         )
         addView(audio, LayoutParams(-1, 0, 1.0f))
 
@@ -184,21 +184,21 @@ class QuickWidgetsView(
             isFocusable = true
             addView(TextView(context).apply {
                 text = context.getString(R.string.bluetooth_home_row_label)
-                textSize = 13.5f
+                textSize = 20f
                 setTextColor(palette.textMuted)
             }, LayoutParams(0, -2, 1f))
             addView(TextView(context).apply {
                 text = context.getString(R.string.bluetooth_restart_short)
-                textSize = 13f
+                textSize = 20f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(palette.accent)
             })
             setOnClickListener { if (isEnabled) onRestartBluetooth() }
         }
-        addView(bluetoothRow, LayoutParams(-1, dp(64)))
+        addView(bluetoothRow, LayoutParams(-1, dp(84)))
 
         addView(View(context).apply { layoutParams = LayoutParams(1, dp(14)) })
-        addView(drawerCard(onOpenDrawer), LayoutParams(-1, dp(64)))
+        addView(drawerCard(onOpenDrawer), LayoutParams(-1, dp(84)))
 
         updateState(mode, hotspotSsid, joinedWifi, audioChannelLabel, bluetoothRestartEnabled)
     }
@@ -263,12 +263,12 @@ class QuickWidgetsView(
 
         addView(TextView(context).apply {
             text = context.getString(R.string.settings)
-            textSize = 13.5f
+            textSize = 20f
             setTextColor(palette.textMuted)
         }, LayoutParams(0, -2, 1f))
         addView(TextView(context).apply {
             text = context.getString(R.string.open_settings)
-            textSize = 13f
+            textSize = 20f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.accent)
         })
@@ -278,14 +278,14 @@ class QuickWidgetsView(
     private fun tab(label: String, onClick: () -> Unit): Button = Button(context).apply {
         text = label
         isAllCaps = false
-        textSize = 12.5f
+        textSize = 20f
         setOnClickListener { onClick() }
     }
 
     private fun smallButton(label: String, onClick: () -> Unit): Button = Button(context).apply {
         text = label
         isAllCaps = false
-        textSize = 12f
+        textSize = 20f
         setTextColor(palette.textMain)
         background = pressable(palette.cardInner, dp(6).toFloat(), dp(1), palette.cardBorder)
         setOnClickListener { onClick() }
@@ -293,7 +293,7 @@ class QuickWidgetsView(
 
     private fun cardBg() = GradientDrawable().apply {
         setColor(palette.cardBg)
-        cornerRadius = dp(14).toFloat()
+        cornerRadius = dp(24).toFloat()
         setStroke(dp(1), palette.cardBorder)
     }
 

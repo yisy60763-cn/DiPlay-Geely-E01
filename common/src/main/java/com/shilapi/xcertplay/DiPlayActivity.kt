@@ -683,7 +683,7 @@ class DiPlayActivity : ComponentActivity() {
                 }
             },
             onOpenSettings = { openSettings(SettingsTab.CONNECTION) },
-            initialConnectionMode = AirPlayPersistence.loadConnectionMode(this),
+            initialConnectionMode = if (WirelessCarPlay.uiOffered) AirPlayPersistence.loadConnectionMode(this) else false,
             // Remember the choice, and nothing else: the card repaints itself in place, and the tap
             // that made this choice is already starting a connection — rebuilding the page here
             // would throw away the tree the driver is looking at and then paint the same state again.
@@ -732,7 +732,7 @@ class DiPlayActivity : ComponentActivity() {
         // Right-hand drive mirrors the rail to the far edge by putting it on the other side of the
         // column, which is the whole of what that setting means for this layout.
         val stageParams = LinearLayout.LayoutParams(0, -1, 1f)
-        val railParams = LinearLayout.LayoutParams(dp(82), -1)
+        val railParams = LinearLayout.LayoutParams(dp(96), -1)
         if (AirPlayPersistence.loadRightHandDrive(this)) {
             horizontal.addView(stage, stageParams)
             horizontal.addView(rail, railParams)

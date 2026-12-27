@@ -27,7 +27,7 @@ class CockpitThemeTest {
             uiMode = Configuration.UI_MODE_NIGHT_YES,
             currentHour = 12 // 即使中午 12 点，车机进夜/进隧道也要变暗黑
         )
-        assertEquals(0xFF0B0E14.toInt(), palette.screenBg)
+        assertEquals(0xFF0B0F14.toInt(), palette.screenBg)
     }
 
     @Test
@@ -38,7 +38,7 @@ class CockpitThemeTest {
             uiMode = Configuration.UI_MODE_NIGHT_NO,
             currentHour = 20
         )
-        assertEquals(0xFF0B0E14.toInt(), paletteNight.screenBg)
+        assertEquals(0xFF0B0F14.toInt(), paletteNight.screenBg)
 
         val paletteDay = CockpitThemeManager.resolvePalette(
             skin = AppSkin.ZEEKR_WHITE,
@@ -46,7 +46,7 @@ class CockpitThemeTest {
             uiMode = Configuration.UI_MODE_NIGHT_NO,
             currentHour = 14
         )
-        assertEquals(0xFFF4F6FA.toInt(), paletteDay.screenBg)
-        assertEquals(0xFFFF5E00.toInt(), paletteDay.accent) // 极氪橙
+        assertEquals(0xFFF4F6F9.toInt(), paletteDay.screenBg)
+        assertEquals(0xFF0052D9.toInt(), paletteDay.accent)
     }
 }

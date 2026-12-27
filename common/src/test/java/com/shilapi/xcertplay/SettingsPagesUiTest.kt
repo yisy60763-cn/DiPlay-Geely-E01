@@ -90,7 +90,7 @@ class SettingsPagesUiTest {
      * chosen on a fresh install, so the button now asks which one instead of quietly starting a
      * wireless attempt. It is still one button on the home page and nowhere else.
      */
-    private val homeMarker = "Choose connection mode: wired or wireless"
+    private val homeMarker = "Connect CarPlay"
 
     private fun open(page: String): DiPlayActivity {
         val intent = Intent(RuntimeEnvironment.getApplication(), DiPlayActivity::class.java)

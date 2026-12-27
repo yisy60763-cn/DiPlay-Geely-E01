@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.shilapi.xcertplay.SessionPhase
 import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.WirelessCarPlay
+import com.shilapi.xcertplay.ui.theme.CockpitMetrics
 import com.shilapi.xcertplay.ui.theme.ThemePalette
 
 /**
@@ -99,24 +101,24 @@ class HeroStageCard(
         orientation = VERTICAL
         background = GradientDrawable().apply {
             setColor(palette.cardBg)
-            cornerRadius = dp(16).toFloat()
+            cornerRadius = dp(CockpitMetrics.cardRadiusDp).toFloat()
             setStroke(dp(1), palette.cardBorder)
         }
-        setPadding(dp(28), dp(26), dp(28), dp(26))
+        setPadding(dp(CockpitMetrics.pageMarginDp), dp(24), dp(CockpitMetrics.pageMarginDp), dp(24))
 
         pill = TextView(context).apply {
-            textSize = 12f
+            textSize = CockpitMetrics.captionSp
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             background = GradientDrawable().apply {
                 setColor(palette.accentSoft)
                 cornerRadius = dp(6).toFloat()
             }
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(14), dp(6), dp(14), dp(6))
         }
         addView(pill, LayoutParams(-2, -2))
 
         title = TextView(context).apply {
-            textSize = 30f
+            textSize = CockpitMetrics.heroSp
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.textMain)
             setPadding(0, dp(14), 0, 0)
@@ -125,8 +127,8 @@ class HeroStageCard(
 
         // The self-healing line: why a connection cannot start right now, or the phone it is for.
         sub = TextView(context).apply {
-            textSize = 14f
-            setPadding(0, dp(4), 0, 0)
+            textSize = CockpitMetrics.bodySp
+            setPadding(0, dp(6), 0, 0)
         }
         addView(sub)
 
@@ -138,7 +140,7 @@ class HeroStageCard(
             // rectangle of that colour, which is what tinting it produced.
             setImageResource(R.drawable.ic_carplay)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER)
         }
         emblemBox.addView(emblem)
         addView(emblemBox)
@@ -148,25 +150,25 @@ class HeroStageCard(
         notes.addView(gapsBox, LayoutParams(-1, -2))
         supportedConnectionView?.let { notes.addView(it, LayoutParams(-1, -2)) }
         adapterStatusView?.let { notes.addView(it, LayoutParams(-1, -2)) }
-        hotspotNoteView = label(hotspotOffNote ?: "", 15, palette.accent).also {
+        hotspotNoteView = label(hotspotOffNote ?: "", 22, palette.accent).also {
             it.visibility = if (hotspotOffNote != null) View.VISIBLE else View.GONE
             notes.addView(it, LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
         setupError?.let {
-            notes.addView(label(it, 15, palette.accent), LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            notes.addView(label(it, 22, palette.accent), LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
         // Built here, coloured and worded by paintActions: the wired branch has something to say that
         // the readiness list does not cover — either "plug the cable in" or "this head unit has no
         // USB host at all", and the second one is the reason the button beside it is greyed out.
-        wiredNote = label("", 15, palette.accent).apply { visibility = View.GONE }
+        wiredNote = label("", 22, palette.accent).apply { visibility = View.GONE }
         notes.addView(wiredNote, LayoutParams(-1, -2).apply { topMargin = dp(6) })
         addView(notes, LayoutParams(-1, -2))
 
         val buttonRow = row().apply { setPadding(0, dp(14), 0, 0) }
-        mainBtnFill = shape(palette.btnMainBg, dp(10).toFloat())
-        mainBtnPressedFill = shape(shade(palette.btnMainBg), dp(10).toFloat())
+        mainBtnFill = shape(palette.btnMainBg, dp(16).toFloat())
+        mainBtnPressedFill = shape(shade(palette.btnMainBg), dp(16).toFloat())
         mainBtn = Button(context).apply {
-            textSize = 15f
+            textSize = CockpitMetrics.buttonSp
             isAllCaps = false
             setTextColor(palette.btnMainFg)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -186,10 +188,10 @@ class HeroStageCard(
                 }
             }
         }
-        buttonRow.addView(mainBtn, LayoutParams(0, dp(52), 1f))
+        buttonRow.addView(mainBtn, LayoutParams(0, dp(CockpitMetrics.mainButtonDp), 1f))
 
         disconnectBtn = Button(context).apply {
-            textSize = 14f
+            textSize = CockpitMetrics.bodySp
             isAllCaps = false
             setTextColor(palette.textMuted)
             background = pressable(palette.cardInner, dp(10).toFloat(), dp(1), palette.cardBorder)
@@ -206,14 +208,14 @@ class HeroStageCard(
                 postDelayed({ isEnabled = true }, 1200)
             }
         }
-        buttonRow.addView(disconnectBtn, LayoutParams(-2, dp(52)).apply { marginStart = dp(12) })
+        buttonRow.addView(disconnectBtn, LayoutParams(-2, dp(CockpitMetrics.mainButtonDp)).apply { marginStart = dp(12) })
 
         // The two transports are peers: before a choice there is one button each, after it the
         // chosen one becomes the main button and the other stays here as a way to switch.
         wiredBtn = secondaryButton { chooseMode(false) }
-        buttonRow.addView(wiredBtn, LayoutParams(-2, dp(52)).apply { marginStart = dp(12) })
+        buttonRow.addView(wiredBtn, LayoutParams(-2, dp(CockpitMetrics.mainButtonDp)).apply { marginStart = dp(12) })
         wirelessBtn = secondaryButton { chooseMode(true) }
-        buttonRow.addView(wirelessBtn, LayoutParams(-2, dp(52)).apply { marginStart = dp(12) })
+        buttonRow.addView(wirelessBtn, LayoutParams(-2, dp(CockpitMetrics.mainButtonDp)).apply { marginStart = dp(12) })
         addView(buttonRow, LayoutParams(-1, -2))
 
         updateState(sessionPhase, pairedPhoneName, null, false)
@@ -342,7 +344,7 @@ class HeroStageCard(
 
         // Before a choice both are offered; after it, only the one that would switch.
         wiredBtn.visibility = if (idle && !wiredChosen) View.VISIBLE else View.GONE
-        wirelessBtn.visibility = if (idle && wiredChosen) View.VISIBLE else View.GONE
+        wirelessBtn.visibility = if (idle && wiredChosen && WirelessCarPlay.uiOffered) View.VISIBLE else View.GONE
         wiredBtn.text = context.getString(if (choosing) R.string.connect_wired else R.string.switch_to_wired)
         wirelessBtn.text = context.getString(if (choosing) R.string.connect_wireless else R.string.switch_to_wireless)
 
@@ -388,7 +390,7 @@ class HeroStageCard(
     }
 
     private fun secondaryButton(onClick: () -> Unit) = Button(context).apply {
-        textSize = 13.5f
+        textSize = CockpitMetrics.bodySp
         isAllCaps = false
         setTextColor(palette.textMain)
         background = pressable(palette.cardInner, dp(10).toFloat(), dp(1), palette.cardBorder)
@@ -424,7 +426,7 @@ class HeroStageCard(
         gapsBox.visibility = View.VISIBLE
         gaps.forEach { gap ->
             gapsBox.addView(
-                label("● $gap", 15, if (isBlocked) palette.accent else palette.textMuted),
+                label("● $gap", 22, if (isBlocked) palette.accent else palette.textMuted),
                 LayoutParams(-1, -2).apply { topMargin = dp(4) },
             )
         }
@@ -432,13 +434,13 @@ class HeroStageCard(
         gapsBox.addView(
             Button(context).apply {
                 text = context.getString(R.string.open_settings)
-                textSize = 13f
+                textSize = CockpitMetrics.bodySp
                 isAllCaps = false
                 setTextColor(palette.accent)
                 background = pressable(palette.cardInner, dp(8).toFloat(), dp(1), palette.cardBorder)
                 setOnClickListener { onOpenSettings() }
             },
-            LayoutParams(-2, dp(44)).apply { topMargin = dp(8) },
+            LayoutParams(-2, dp(CockpitMetrics.minTouchDp)).apply { topMargin = dp(10) },
         )
     }
 

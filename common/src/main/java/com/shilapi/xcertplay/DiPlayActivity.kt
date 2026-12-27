@@ -188,6 +188,7 @@ class DiPlayActivity : ComponentActivity() {
     private var bluetoothRestartInProgress = false
     private var initialLaunch = true
     private var lastAutoUsbDeviceId = -1
+    private var pendingAutoUsbConnect: Runnable? = null
     private var notificationTransport = true
     private var exportInProgress = false
     private var browseGeneration = 0
@@ -260,7 +261,16 @@ class DiPlayActivity : ComponentActivity() {
      * whether or not the user asked for anything.
      */
     private val usbTopology = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = onUsbTopologyChanged()
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
+                @Suppress("DEPRECATION")
+                val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                if (device == null || device.vendorId == APPLE_USB_VENDOR_ID ||
+                    device.deviceId == lastAutoUsbDeviceId
+                ) clearAutoUsbState()
+            }
+            onUsbTopologyChanged()
+        }
     }
 
     /**
@@ -442,6 +452,7 @@ class DiPlayActivity : ComponentActivity() {
         registerMediaMount()
         // Back from the car settings: refresh the car hotspot reminder on the home page.
         // Wired-only: an Apple USB attach intent starts the wired session; a plain launch does not.
+        pruneStaleAutoUsbDeviceId()
         maybeAutoConnectUsb(intent)
         if (initialLaunch) initialLaunch = false
         else render()
@@ -461,6 +472,7 @@ class DiPlayActivity : ComponentActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        clearAutoUsbState()
         handler.removeCallbacks(maintenanceTick)
         // The tone outlives the page it was started from otherwise: a 4.5s release callback holds a
         // native AudioTrack, and an Activity destroyed inside those 4.5 seconds used to leave it
@@ -781,8 +793,10 @@ class DiPlayActivity : ComponentActivity() {
                     )
                 }
                 if (wirelessBlocked && readiness.blocking.isNotEmpty()) gapsCard(columns.raw(), readiness)
-                bucket(columns, R.string.wireless_settings, R.string.set_up_once_your_details_stay_saved_for_the_next_drive_cha)
-                wirelessCards(columns, readiness)
+                if (WirelessCarPlay.uiOffered) {
+                    bucket(columns, R.string.wireless_settings, R.string.set_up_once_your_details_stay_saved_for_the_next_drive_cha)
+                    wirelessCards(columns, readiness)
+                }
                 bucket(columns, R.string.wired_settings, R.string.wired_settings_hint)
                 wiredCards(columns)
             },
@@ -992,8 +1006,10 @@ class DiPlayActivity : ComponentActivity() {
         // connection card, with the controls they belong to.
         if (wirelessBlocked && readiness.blocking.isNotEmpty()) gapsCard(columns.raw(), readiness)
 
-        bucket(columns, R.string.wireless_settings, R.string.set_up_once_your_details_stay_saved_for_the_next_drive_cha)
-        wirelessCards(columns, readiness)
+        if (WirelessCarPlay.uiOffered) {
+            bucket(columns, R.string.wireless_settings, R.string.set_up_once_your_details_stay_saved_for_the_next_drive_cha)
+            wirelessCards(columns, readiness)
+        }
 
         // The heading and its hint are drawn wherever the bucket is, exactly as on the bucket's own
         // route: what is conditional is the card, and [wiredCards] is where that is decided.
@@ -2708,7 +2724,33 @@ class DiPlayActivity : ComponentActivity() {
         if (device.vendorId != APPLE_USB_VENDOR_ID) return
         if (device.deviceId == lastAutoUsbDeviceId) return
         lastAutoUsbDeviceId = device.deviceId
-        handler.postDelayed({ if (!isFinishing) connect(false) }, AUTO_USB_CONNECT_DELAY_MILLIS)
+        pendingAutoUsbConnect?.let { handler.removeCallbacks(it) }
+        val targetId = device.deviceId
+        val pending = Runnable {
+            pendingAutoUsbConnect = null
+            val usbManager = getSystemService(Context.USB_SERVICE) as? UsbManager
+            val stillPresent = usbManager?.deviceList?.values?.any {
+                it.deviceId == targetId && it.vendorId == APPLE_USB_VENDOR_ID
+            } ?: false
+            if (!isFinishing && stillPresent) connect(false) else clearAutoUsbState()
+        }
+        pendingAutoUsbConnect = pending
+        handler.postDelayed(pending, AUTO_USB_CONNECT_DELAY_MILLIS)
+    }
+
+    private fun clearAutoUsbState() {
+        pendingAutoUsbConnect?.let { handler.removeCallbacks(it) }
+        pendingAutoUsbConnect = null
+        lastAutoUsbDeviceId = -1
+    }
+
+    /** Broadcasts can be missed while paused; a remembered id with no device behind it is stale. */
+    private fun pruneStaleAutoUsbDeviceId() {
+        if (lastAutoUsbDeviceId == -1) return
+        val usbManager = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
+        if (usbManager.deviceList.values.none { it.deviceId == lastAutoUsbDeviceId }) {
+            clearAutoUsbState()
+        }
     }
 
     private fun connect(wireless: Boolean) {

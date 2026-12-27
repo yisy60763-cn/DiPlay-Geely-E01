@@ -27,7 +27,10 @@ import com.shilapi.xcertplay.airplay.PairingStore
 import com.shilapi.xcertplay.iap2.session.Iap2Session
 import com.shilapi.xcertplay.media.TouchDispatchQueue
 import com.shilapi.xcertplay.media.TouchLatencyProbe
+import com.shilapi.xcertplay.mfi.AuthProvider
 import com.shilapi.xcertplay.mfi.Iap2MfiAuthenticationClient
+import com.shilapi.xcertplay.mfi.MfiAuthProvider
+import com.shilapi.xcertplay.mfi.NoOpAuthProvider
 import com.shilapi.xcertplay.mfi.Iap2MfiAuthenticationException
 import com.shilapi.xcertplay.mfi.MfiAuthenticationClient
 import com.shilapi.xcertplay.mfi.RemoteMfiAuthenticationClient
@@ -2438,7 +2441,11 @@ class CarPlayController(
                 return
             }
 
-            val mfi = mfiSession?.client
+            // Wired authentication goes through AuthProvider: a lawful MFi coprocessor
+            // when one is attached, NoOp (unavailable, never faked) otherwise.
+            val authProvider: AuthProvider =
+                mfiSession?.client?.let { MfiAuthProvider(it) } ?: NoOpAuthProvider
+            val mfi = authProvider.authenticator()
                 ?: throw IphoneUsbException.DeviceUnavailable("MFi coprocessor client is unavailable")
             // The port the listener actually bound, not the one that was asked for. The iPhone dials
             // whatever this message names, so a fallback the phone is not told about would leave the

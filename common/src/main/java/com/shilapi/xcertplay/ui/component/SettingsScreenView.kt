@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.ui.theme.CockpitMetrics
 import com.shilapi.xcertplay.ui.theme.ThemePalette
 
 enum class SettingsTab(val key: String) {
@@ -73,13 +74,13 @@ class SettingsScreenView(
         val backBtn = Button(context).apply {
             tag = "settings_back_btn"
             text = context.getString(R.string.back)
-            textSize = 17f
+            textSize = CockpitMetrics.buttonSp
             isAllCaps = false
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.textMain)
             gravity = Gravity.CENTER
             background = pressable(wash(palette.textMain), dp(12).toFloat())
-            layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(16) }
+            layoutParams = LinearLayout.LayoutParams(-1, dp(CockpitMetrics.dialogButtonDp)).apply { bottomMargin = dp(16) }
             setOnClickListener { onBack() }
         }
         rail.addView(backBtn)
@@ -99,11 +100,11 @@ class SettingsScreenView(
         for ((tab, labelText) in tabDefinitions) {
             val tabBtn = TextView(context).apply {
                 text = labelText
-                textSize = 15f
+                textSize = CockpitMetrics.bodySp
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setPadding(dp(16), 0, dp(12), 0)
-                layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(-1, dp(CockpitMetrics.settingsRowDp)).apply { bottomMargin = dp(10) }
                 setOnClickListener { selectTab(tab) }
             }
             tabButtons[tab] = tabBtn
@@ -116,13 +117,13 @@ class SettingsScreenView(
             val closeBtn = Button(context).apply {
                 tag = "settings_close_btn"
                 text = context.getString(R.string.close_app)
-                textSize = 14f
+                textSize = CockpitMetrics.bodySp
                 isAllCaps = false
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(palette.textMuted)
                 gravity = Gravity.CENTER
                 background = pressable(wash(palette.textMain), dp(10).toFloat())
-                layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(-1, dp(CockpitMetrics.minTouchDp)).apply { topMargin = dp(10) }
                 setOnClickListener { onCloseApp() }
             }
             rail.addView(closeBtn)
@@ -131,7 +132,7 @@ class SettingsScreenView(
         // 2. 右侧全屏卡片容器区
         val contentStage = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-            setPadding(dp(24), dp(16), dp(24), dp(16))
+            setPadding(dp(CockpitMetrics.pageMarginDp), dp(20), dp(CockpitMetrics.pageMarginDp), dp(20))
         }
 
         fun wrapSection(builder: (LinearLayout) -> Unit): View {

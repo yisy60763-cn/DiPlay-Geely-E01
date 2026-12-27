@@ -53,7 +53,7 @@ class ConfirmSheetView(
             setPadding(dp(30), dp(26), dp(30), dp(24))
             background = GradientDrawable().apply {
                 setColor(palette.cardBg)
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), palette.cardBorder)
             }
             layoutParams = LayoutParams(dp(CARD_WIDTH_DP), -2, Gravity.CENTER)
@@ -73,7 +73,7 @@ class ConfirmSheetView(
         card.addView(
             TextView(context).apply {
                 text = title
-                textSize = 24f
+                textSize = 28f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(palette.textMain)
             },
@@ -83,7 +83,7 @@ class ConfirmSheetView(
             card.addView(
                 TextView(context).apply {
                     text = body
-                    textSize = 16f
+                    textSize = 22f
                     setTextColor(palette.textMuted)
                     setLineSpacing(dp(4).toFloat(), 1f)
                 },
@@ -100,7 +100,7 @@ class ConfirmSheetView(
             if (closing) return@answer
             closing = true
             onConfirm()
-        }, LinearLayout.LayoutParams(dp(ANSWER_WIDTH_DP), dp(52)).apply { marginStart = dp(12) })
+        }, LinearLayout.LayoutParams(dp(ANSWER_WIDTH_DP), dp(68)).apply { marginStart = dp(12) })
         card.addView(answers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
 
         addView(card)
@@ -117,7 +117,7 @@ class ConfirmSheetView(
         Button(context).apply {
             text = label
             isAllCaps = false
-            textSize = 16f
+            textSize = 22f
             setTextColor(if (primary) palette.btnMainFg else palette.textMain)
             background = pressable(
                 if (primary) palette.btnMainBg else palette.cardInner,
@@ -128,7 +128,7 @@ class ConfirmSheetView(
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                 stateListAnimator = null
             }
-            layoutParams = LinearLayout.LayoutParams(dp(ANSWER_WIDTH_DP), dp(52))
+            layoutParams = LinearLayout.LayoutParams(dp(ANSWER_WIDTH_DP), dp(68))
             setOnClickListener { onClick() }
         }
 

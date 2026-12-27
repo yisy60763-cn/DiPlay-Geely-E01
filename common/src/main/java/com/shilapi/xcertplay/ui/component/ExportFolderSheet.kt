@@ -79,7 +79,7 @@ class ExportFolderSheet(
         }
         card.addView(titleView)
         subtitleView = TextView(context).apply {
-            textSize = 15f
+            textSize = 22f
             setTextColor(palette.textMuted)
             setLineSpacing(dp(2).toFloat(), 1f)
         }
@@ -207,7 +207,7 @@ class ExportFolderSheet(
         scroller.scrollTo(0, 0)
         rows.addView(TextView(context).apply {
             text = body
-            textSize = 16f
+            textSize = 22f
             setTextColor(palette.textMain)
             setLineSpacing(dp(4).toFloat(), 1f)
         })
@@ -237,7 +237,7 @@ class ExportFolderSheet(
             if (isNotice) {
                 return TextView(context).apply {
                     text = choice.title
-                    textSize = 16f
+                    textSize = 22f
                     setTextColor(palette.textMuted)
                     setPadding(dp(16), dp(14), dp(16), dp(14))
                 }
@@ -254,13 +254,13 @@ class ExportFolderSheet(
                 }
                 addView(TextView(context).apply {
                     text = choice.title
-                    textSize = 16f
+                    textSize = 22f
                     setTextColor(palette.textMain)
                 })
                 if (!choice.detail.isNullOrBlank()) {
                     addView(TextView(context).apply {
                         text = choice.detail
-                        textSize = 13f
+                        textSize = 20f
                         setTextColor(palette.textMuted)
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
                 }
@@ -276,14 +276,14 @@ class ExportFolderSheet(
             setOnClickListener { choice.onClick?.invoke() }
             addView(TextView(context).apply {
                 text = choice.title
-                textSize = 18f
+                textSize = 22f
                 setTextColor(palette.textMain)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             })
             if (!choice.detail.isNullOrBlank()) {
                 addView(TextView(context).apply {
                     text = choice.detail
-                    textSize = 14f
+                    textSize = 22f
                     setTextColor(palette.textMuted)
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             }
@@ -295,7 +295,7 @@ class ExportFolderSheet(
             text = label
             isAllCaps = false
             transformationMethod = null
-            textSize = 16f
+            textSize = 22f
             setTextColor(if (primary) palette.btnMainFg else palette.textMain)
             background = pressable(
                 if (primary) palette.btnMainBg else palette.cardInner,

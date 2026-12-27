@@ -169,7 +169,7 @@ class QuickHudView(
                 setOnClickListener { /* 消费点击事件，防穿透到蒙层 */ }
             }
             val label = TextView(context).apply {
-                textSize = 12f
+                textSize = 20f
                 setTextColor(TEXT_MUTED)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
@@ -253,7 +253,7 @@ class QuickHudView(
         for (stream in CHANNEL_RANGE) {
             val chip = TextView(context).apply {
                 text = stream.toString()
-                textSize = 14f
+                textSize = 22f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
                 isClickable = true
@@ -269,7 +269,7 @@ class QuickHudView(
             }
             channelRow.addView(
                 chip,
-                LinearLayout.LayoutParams(dp(46), dp(42)).apply {
+                LinearLayout.LayoutParams(dp(56), dp(56)).apply {
                     if (stream != CHANNEL_RANGE.first) marginStart = dp(4)
                 },
             )
@@ -330,7 +330,7 @@ class QuickHudView(
 
     private fun action(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
         text = label
-        textSize = 15f
+        textSize = 22f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         gravity = Gravity.CENTER
         setTextColor(TEXT_MAIN)

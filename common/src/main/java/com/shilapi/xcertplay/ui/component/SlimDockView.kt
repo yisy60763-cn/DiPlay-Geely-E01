@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
 import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.ui.theme.CockpitMetrics
 import com.shilapi.xcertplay.ui.theme.ThemePalette
 
 /**
@@ -70,7 +71,7 @@ class SlimDockView(
     ): View {
         // 56dp of touch height on a 26dp icon: the target is the driver's, the glyph is the eye's.
         val container = FrameLayout(context).apply {
-            layoutParams = LayoutParams(dp(82), dp(56))
+            layoutParams = LayoutParams(dp(CockpitMetrics.dockWidthDp), dp(64))
             isClickable = true
             isFocusable = true
             // A rail with no press state is a rail the driver has to look at to use: five 56dp
@@ -84,7 +85,7 @@ class SlimDockView(
             // The one mark of where the driver is: a 3dp bar down the leading edge.
             container.addView(
                 View(context).apply {
-                    layoutParams = FrameLayout.LayoutParams(dp(3), dp(22), Gravity.START or Gravity.CENTER_VERTICAL)
+                    layoutParams = FrameLayout.LayoutParams(dp(4), dp(28), Gravity.START or Gravity.CENTER_VERTICAL)
                     background = GradientDrawable().apply {
                         setColor(palette.accent)
                         cornerRadius = dp(2).toFloat()
@@ -104,7 +105,7 @@ class SlimDockView(
                     }
                 }
                 setImageDrawable(drawable)
-                layoutParams = FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER)
             },
         )
         container.setOnClickListener { onClick() }

@@ -66,7 +66,9 @@ class SettingsDrawerUiTest {
     }
 
     /** The settings screen's own words: a rail tab title, and the active content section. */
-    private val drawerWords = listOf("System settings", "Wireless settings")
+    private val drawerWords =
+        if (WirelessCarPlay.uiOffered) listOf("System settings", "Wireless settings")
+        else listOf("System settings")
 
     /**
      * The cockpit, recognised by its main button. It used to say "Connect phone"; now that wired and

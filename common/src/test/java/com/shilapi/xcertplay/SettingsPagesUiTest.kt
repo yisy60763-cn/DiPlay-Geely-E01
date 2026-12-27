@@ -10,6 +10,7 @@ import android.widget.TextView
 import com.shilapi.xcertplay.transport.WirelessHotspotMode
 import com.shilapi.xcertplay.transport.adapter.AdapterRoutes
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -67,8 +68,9 @@ class SettingsPagesUiTest {
      * depend on. The controls are matched by prefix because a `choice` draws its own title and its
      * current value in one label ("Resolution · Native"), not the title alone.
      */
-    private val bucket = listOf(
-        Triple("wireless", "Wireless settings", "1 · Car hotspot (Wi-Fi)"),
+    private val bucket = listOfNotNull(
+        if (WirelessCarPlay.uiOffered)
+            Triple("wireless", "Wireless settings", "1 · Car hotspot (Wi-Fi)") else null,
         Triple("wired", "Wired settings", null),
         Triple("display", "Display and audio", "Resolution"),
         Triple("governance", "Vehicle governance", "Suppress background voice"),
@@ -222,8 +224,8 @@ class SettingsPagesUiTest {
         val activity = open("settings")
         assertSame(
             "a narrow head unit keeps the single column",
-            cardTitled(activity, "1 · Car hotspot (Wi-Fi)").parent,
-            cardTitled(activity, "2 · Bluetooth and phone").parent,
+            cardTitled(activity, "Native voice governance").parent,
+            cardTitled(activity, "Car Bluetooth").parent,
         )
     }
 
@@ -231,8 +233,8 @@ class SettingsPagesUiTest {
     @Config(sdk = [28], qualifiers = "en-w1200dp-h720dp")
     fun onAWideScreenTheSettingsCardsArePairedIntoRowsOfTwo() {
         val activity = open("settings")
-        val first = cardTitled(activity, "1 · Car hotspot (Wi-Fi)")
-        val second = cardTitled(activity, "2 · Bluetooth and phone")
+        val first = cardTitled(activity, "Native voice governance")
+        val second = cardTitled(activity, "Car Bluetooth")
         assertNotSame("a paired card is not in the same cell as the next", first.parent, second.parent)
         assertSame("the pair shares one row", first.parent.parent, second.parent.parent)
     }
@@ -296,6 +298,7 @@ class SettingsPagesUiTest {
      * types its name in. The probe half of that is pinned in DeviceConnectionSupportTest; this is the page.
      */
     @Test fun theWirelessPageCarriesBothLegsAndTheConnectStep() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val shown = texts(open("settings"))
         assertTrue("the hotspot leg is a step", "1 · Car hotspot (Wi-Fi)" in shown)
         assertTrue("the Bluetooth leg is a step", "2 · Bluetooth and phone" in shown)
@@ -313,6 +316,7 @@ class SettingsPagesUiTest {
      * This test head unit has no Bluetooth service at all, so both halves run on the same page.
      */
     @Test fun aHeadUnitWithNoRadioIsToldSoAndKeepsItsSteps() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val shown = texts(open("settings"))
         assertTrue(
             "the unsupported line is said",
@@ -349,6 +353,7 @@ class SettingsPagesUiTest {
     @Test
     @Config(sdk = [33], qualifiers = "en")
     fun aSavedHotspotModeThatIsNoLongerOfferedFallsBackToTheOneThatIs() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         AirPlayPersistence.saveWirelessHotspotMode(
             RuntimeEnvironment.getApplication(),
             WirelessHotspotMode.LOCAL_ONLY_HOTSPOT,
@@ -405,6 +410,7 @@ class SettingsPagesUiTest {
      * that had come from the live network.
      */
     @Test fun aSavedPasswordIsShownForANetworkTheCarIsNotOn() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val context = RuntimeEnvironment.getApplication()
         AirPlayPersistence.saveWirelessHotspotMode(context, WirelessHotspotMode.EXISTING_WIFI)
         AirPlayPersistence.saveExistingWifiNetwork(context, "Flat 12 Wi-Fi", "hunter2hunter2")
@@ -431,6 +437,7 @@ class SettingsPagesUiTest {
      * one the page cannot see.
      */
     @Test fun theSavedListSaysWhenThereIsNothingInIt() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         AirPlayPersistence.saveWirelessHotspotMode(
             RuntimeEnvironment.getApplication(),
             WirelessHotspotMode.EXISTING_WIFI,
@@ -458,6 +465,7 @@ class SettingsPagesUiTest {
      * change that entry's password.
      */
     @Test fun theSavedRowsDialogShowsTheNameItCannotChange() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val context = RuntimeEnvironment.getApplication()
         AirPlayPersistence.saveWirelessHotspotMode(context, WirelessHotspotMode.EXISTING_WIFI)
         AirPlayPersistence.saveExistingWifiNetwork(context, "HomeWiFi", "hunter2hunter2")
@@ -488,6 +496,7 @@ class SettingsPagesUiTest {
      * the connect step below it said nothing was missing.
      */
     @Test fun aRefusedConnectLeadsWithWhyAndStopsSayingItOnceItIsFixed() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val activity = open("settings")
         onlyButton(activity, "Connect phone").performClick()
         assertTrue("the refusal is led with", "Wireless is not ready" in texts(activity))
@@ -520,6 +529,7 @@ class SettingsPagesUiTest {
      * something before the page would behave normally again.
      */
     @Test fun hotspotSetupCanBeLeftWithoutSaving() {
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         val activity = openInHotspotSetup()
         assertTrue("setup asks for the details", "Save hotspot details and use this mode" in texts(activity))
         onlyButton(activity, "Cancel").performClick()

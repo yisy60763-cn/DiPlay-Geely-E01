@@ -2,6 +2,7 @@ package com.shilapi.xcertplay
 
 import android.content.Intent
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -25,6 +26,9 @@ import org.robolectric.shadows.ShadowLog
 @Config(sdk = [28], qualifiers = "en")
 class CarHotspotStartTest {
     @Test fun openingTheAppWithTheSwitchOnAsksForTheCarsHotspot() {
+        // Wired-only build: opening the app must not ask for the car's hotspot.
+        // A negative log assertion would be a race (see class doc), so skip instead.
+        assumeTrue("Wireless UI is disabled in wired-only build", WirelessCarPlay.uiOffered)
         Robolectric.buildActivity(
             DiPlayActivity::class.java,
             Intent(RuntimeEnvironment.getApplication(), DiPlayActivity::class.java),

@@ -22,6 +22,17 @@ class AudioRendererSilenceLoopTest {
         ShadowAudioTrack.resetTest()
     }
 
+    /** Poll instead of a fixed sleep: CI runners stall, and a sleep that was long enough
+     *  locally then asserts before the worker thread has run. */
+    private fun awaitCondition(timeoutMs: Long = 5_000, condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return true
+            Thread.sleep(10)
+        }
+        return condition()
+    }
+
     private fun lpcmFormat() = AudioFormat(
         codec = AudioCodecKind.LPCM,
         sampleRate = 48_000,
@@ -64,14 +75,22 @@ class AudioRendererSilenceLoopTest {
             }
 
             // 等待工作线程处理并起播
-            Thread.sleep(150)
-
+            assertTrue(
+                "AudioTrack 必须已经创建并开始播放",
+                awaitCondition { activeTrack?.playState == AudioTrack.PLAYSTATE_PLAYING },
+            )
             val track = activeTrack
-            assertTrue("AudioTrack 必须已经创建并开始播放", track != null)
             assertEquals("起播后必须处于 PLAYSTATE_PLAYING", AudioTrack.PLAYSTATE_PLAYING, track!!.playState)
 
             // 2. 模拟断流：停止发送 RTP 包，等待音频线程消费完毕进入 Silence Loop
-            Thread.sleep(200)
+            assertTrue(
+                "断流期间末端必须持续写入全0静音帧填缝，防止硬件打结爆音",
+                awaitCondition {
+                    synchronized(writtenBuffers) {
+                        writtenBuffers.any { buf -> buf.isNotEmpty() && buf.all { it == 0.toByte() } }
+                    }
+                },
+            )
 
             // 断言：处于断包期间，AudioTrack 仍保持 PLAYING 状态，绝不调用 pause()！
             assertEquals("断流期间 AudioTrack 绝不能 pause，必须维持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
@@ -87,7 +106,14 @@ class AudioRendererSilenceLoopTest {
             repeat(5) { seq ->
                 sink.onAudioRtp(96, lpcmFormat(), rtpPacket(loudPcm), sample = (65 + seq) * 480)
             }
-            Thread.sleep(100)
+            assertTrue(
+                "蓄水期间队列非空但门控未开，必须持续写入静音掩护声卡",
+                awaitCondition {
+                    synchronized(writtenBuffers) {
+                        writtenBuffers.any { buf -> buf.isNotEmpty() && buf.all { it == 0.toByte() } }
+                    }
+                },
+            )
 
             assertEquals("蓄水期间 AudioTrack 依然维持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
             val bufferingZeroWrites = synchronized(writtenBuffers) {
@@ -100,7 +126,14 @@ class AudioRendererSilenceLoopTest {
             repeat(60) { seq ->
                 sink.onAudioRtp(96, lpcmFormat(), rtpPacket(loudPcm), sample = (70 + seq) * 480)
             }
-            Thread.sleep(150)
+            assertTrue(
+                "恢复后必须能继续写入真实声音",
+                awaitCondition {
+                    synchronized(writtenBuffers) {
+                        writtenBuffers.any { buf -> buf.any { it != 0.toByte() } }
+                    }
+                },
+            )
 
             assertEquals("恢复后 AudioTrack 依然保持 PLAYING", AudioTrack.PLAYSTATE_PLAYING, track.playState)
             val resumedWrites = synchronized(writtenBuffers) {
